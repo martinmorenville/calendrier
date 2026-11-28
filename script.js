@@ -33,6 +33,10 @@
     return new Date(CONFIG.annee, MOIS_DECEMBRE, jour);
   }
 
+  function estEpreuve(jour) {
+    return CONFIG.epreuveTousLes > 0 && jour % CONFIG.epreuveTousLes === 0;
+  }
+
   function joursAvantOuverture(jour) {
     var diff = dateOuverture(jour) - debutDeJournee(maintenant());
     return Math.round(diff / 86400000);
@@ -59,6 +63,7 @@
 
   /* ---------- État d’une case ---------- */
   function etatDe(jour, vus) {
+    if (estEpreuve(jour)) return "epreuve"; // toujours visible, même en avance
     var restant = joursAvantOuverture(jour);
     if (restant > 0) return "verrouille";
     if (vus.indexOf(jour) !== -1) return "ouvert";
@@ -96,21 +101,33 @@
 
     for (var jour = 1; jour <= CONFIG.nbJours; jour++) {
       var etat = etatDe(jour, vus);
+      var epreuve = etat === "epreuve";
       var item = document.createElement("li");
       var bouton = document.createElement("button");
 
+      if (epreuve) item.className = "epreuve";
       bouton.type = "button";
-      bouton.className = "casier";
+      bouton.className = epreuve ? "casier casier--epreuve" : "casier";
       bouton.dataset.jour = jour;
       bouton.dataset.etat = etat;
       bouton.dataset.vu = vus.indexOf(jour) !== -1 ? "oui" : "non";
 
       var num = document.createElement("span");
-      num.className = "casier-num";
+      num.className = epreuve ? "epreuve-num" : "casier-num";
       num.textContent = jour;
       bouton.appendChild(num);
 
-      if (etat === "verrouille") {
+      if (epreuve) {
+        bouton.style.setProperty("--image-epreuve", 'url("' + CONFIG.imageEpreuve + '")');
+        var etiquette = document.createElement("span");
+        etiquette.className = "epreuve-label";
+        etiquette.textContent = CONFIG.nomEpreuve;
+        bouton.appendChild(etiquette);
+        bouton.setAttribute(
+          "aria-label",
+          CONFIG.nomEpreuve + " du " + libelleDate(jour) + ", visible dès maintenant"
+        );
+      } else if (etat === "verrouille") {
         bouton.setAttribute("aria-disabled", "true");
         bouton.setAttribute(
           "aria-label",
@@ -150,18 +167,23 @@
   /* ---------- Fiche d’une case ---------- */
   function ouvrirFiche(jour) {
     var contenu = JOURS[jour] || {};
+    var epreuve = estEpreuve(jour);
+    fiche.classList.toggle("fiche--epreuve", epreuve);
     var media = document.getElementById("fiche-media");
     var zoneLien = document.getElementById("fiche-lien");
 
-    document.getElementById("fiche-jour").textContent = libelleDate(jour);
+    document.getElementById("fiche-jour").textContent = epreuve
+      ? CONFIG.nomEpreuve + " · " + libelleDate(jour)
+      : libelleDate(jour);
     document.getElementById("fiche-titre").textContent = contenu.titre || "Contenu à venir";
     document.getElementById("fiche-texte").textContent =
       contenu.texte || "Cette case n’a pas encore de contenu.";
 
     media.textContent = "";
-    if (contenu.image) {
+    var imageFiche = contenu.image || (epreuve ? CONFIG.imageEpreuve : "");
+    if (imageFiche) {
       var img = document.createElement("img");
-      img.src = contenu.image;
+      img.src = imageFiche;
       img.alt = contenu.titre || "";
       media.appendChild(img);
     }
@@ -196,7 +218,7 @@
     var jour = parseInt(bouton.dataset.jour, 10);
 
     // Contrôle refait au moment du clic, pas seulement à l’affichage
-    if (joursAvantOuverture(jour) > 0) {
+    if (!estEpreuve(jour) && joursAvantOuverture(jour) > 0) {
       refuserOuverture(bouton, jour);
       return;
     }
