@@ -1,0 +1,295 @@
+:root {
+  --fond: #0d2a45;
+  --fond-clair: #143a5e;
+  --acier: #3b7ea1;
+  --acier-sombre: #2a6080;
+  --ligne: #f4f7fa;
+  --signal: #ffe14a;
+  --texte: #eaf1f7;
+  --texte-doux: #a9bfd2;
+  --encre: #0d2a45;
+  --police-titre: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --police-texte: "Barlow", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html { color-scheme: dark; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 79px, rgba(255, 255, 255, 0.04) 79px 80px),
+    linear-gradient(180deg, var(--fond-clair), var(--fond) 340px);
+  color: var(--texte);
+  font-family: var(--police-texte);
+  font-size: 1.05rem;
+  line-height: 1.55;
+}
+
+/* ---------- En-tête ---------- */
+
+.entete {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 3rem 1.25rem 1.5rem;
+}
+
+.entete h1 {
+  margin: 0;
+  font-family: var(--police-titre);
+  font-weight: 800;
+  font-size: clamp(2.6rem, 8vw, 5rem);
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+.sous-titre {
+  max-width: 52ch;
+  margin: 1rem 0 0;
+  color: var(--texte-doux);
+}
+
+.statut {
+  display: inline-block;
+  margin: 1.25rem 0 0;
+  padding: 0.35rem 0.8rem;
+  border-left: 4px solid var(--signal);
+  background: rgba(255, 255, 255, 0.07);
+  font-weight: 500;
+}
+
+/* ---------- Grille de casiers ---------- */
+
+.grille {
+  list-style: none;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 1rem 1.25rem 4rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 1rem;
+}
+
+.grille li {
+  perspective: 700px;
+}
+
+.casier {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: linear-gradient(180deg, var(--acier), var(--acier-sombre));
+  box-shadow:
+    inset 0 0 0 3px rgba(255, 255, 255, 0.14),
+    0 6px 0 rgba(0, 0, 0, 0.28);
+  color: var(--ligne);
+  font-family: var(--police-titre);
+  cursor: pointer;
+  transform-origin: left center;
+  transition: transform 0.35s ease, filter 0.2s ease;
+}
+
+/* grilles d’aération */
+.casier::before {
+  content: "";
+  position: absolute;
+  top: 9%;
+  left: 18%;
+  right: 18%;
+  height: 16%;
+  background: repeating-linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.35) 0 3px,
+    transparent 3px 8px
+  );
+  border-radius: 2px;
+}
+
+/* poignée */
+.casier::after {
+  content: "";
+  position: absolute;
+  right: 12%;
+  top: 56%;
+  width: 7px;
+  height: 22%;
+  border-radius: 3px;
+  background: var(--ligne);
+  opacity: 0.85;
+}
+
+.casier-num {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 33%;
+  font-size: 2.6rem;
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+}
+
+.casier-cadenas {
+  position: absolute;
+  left: 14%;
+  bottom: 9%;
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+  opacity: 0.9;
+}
+
+.casier-cadenas[hidden] { display: none; }
+
+/* casier verrouillé */
+.casier[data-etat="verrouille"] {
+  filter: saturate(0.35) brightness(0.72);
+  cursor: not-allowed;
+}
+
+/* casier du jour */
+.casier[data-etat="aujourdhui"] {
+  box-shadow:
+    inset 0 0 0 3px var(--signal),
+    0 0 0 3px var(--signal),
+    0 6px 0 rgba(0, 0, 0, 0.28);
+  animation: halo 2.2s ease-in-out infinite;
+}
+
+/* casier déjà ouvert */
+.casier[data-etat="ouvert"],
+.casier[data-etat="aujourdhui"][data-vu="oui"] {
+  transform: rotateY(-32deg);
+  background: linear-gradient(180deg, var(--acier-sombre), #1f4a63);
+}
+
+.casier:hover[data-etat="disponible"],
+.casier:hover[data-etat="aujourdhui"] {
+  transform: rotateY(-12deg);
+}
+
+.casier:focus-visible,
+.fiche-fermer:focus-visible,
+.fiche-lien a:focus-visible {
+  outline: 3px solid var(--signal);
+  outline-offset: 4px;
+}
+
+.casier.secoue {
+  animation: secousse 0.4s ease;
+}
+
+@keyframes halo {
+  0%, 100% { filter: brightness(1); }
+  50%      { filter: brightness(1.18); }
+}
+
+@keyframes secousse {
+  0%, 100% { translate: 0; }
+  20%      { translate: -6px; }
+  40%      { translate: 6px; }
+  60%      { translate: -4px; }
+  80%      { translate: 4px; }
+}
+
+/* ---------- Fiche (fenêtre d’une case) ---------- */
+
+.fiche {
+  width: min(92vw, 460px);
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: var(--ligne);
+  color: var(--encre);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+
+.fiche::backdrop {
+  background: rgba(5, 18, 32, 0.78);
+}
+
+.fiche-bandeau {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 0.6rem 0.6rem 1.25rem;
+  background: var(--signal);
+  color: var(--encre);
+}
+
+.fiche-jour {
+  font-family: var(--police-titre);
+  font-weight: 700;
+  font-size: 1.35rem;
+}
+
+.fiche-fermer {
+  width: 2.4rem;
+  height: 2.4rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--encre);
+  font-size: 1.9rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.fiche-fermer:hover { background: rgba(13, 42, 69, 0.12); }
+
+.fiche-corps {
+  padding: 1.25rem 1.25rem 1.5rem;
+}
+
+.fiche-corps h2 {
+  margin: 0 0 0.75rem;
+  font-family: var(--police-titre);
+  font-weight: 800;
+  font-size: 2rem;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+
+.fiche-corps p {
+  margin: 0;
+  max-width: 60ch;
+}
+
+.fiche-corps img {
+  display: block;
+  width: 100%;
+  max-height: 260px;
+  margin: 0 0 1rem;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.fiche-lien { margin-top: 1.1rem; }
+
+.fiche-lien a {
+  display: inline-block;
+  padding: 0.55rem 1rem;
+  border-radius: 4px;
+  background: var(--encre);
+  color: var(--ligne);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.fiche-lien a:hover { background: var(--acier-sombre); }
+
+@media (prefers-reduced-motion: reduce) {
+  .casier,
+  .casier[data-etat="aujourdhui"],
+  .casier.secoue {
+    animation: none;
+    transition: none;
+  }
+}

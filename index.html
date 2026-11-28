@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calendrier de l’Avent sportif</title>
+  <meta name="description" content="Un calendrier de l’Avent sportif : une case par jour, ouverte à sa date.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="entete">
+    <h1 id="titre"></h1>
+    <p id="sous-titre" class="sous-titre"></p>
+    <p id="statut" class="statut" role="status"></p>
+  </header>
+
+  <main>
+    <ul id="grille" class="grille"></ul>
+  </main>
+
+  <dialog id="fiche" class="fiche" aria-labelledby="fiche-titre">
+    <div class="fiche-bandeau">
+      <span id="fiche-jour" class="fiche-jour"></span>
+      <button type="button" id="fiche-fermer" class="fiche-fermer" aria-label="Fermer">&times;</button>
+    </div>
+    <div class="fiche-corps">
+      <h2 id="fiche-titre"></h2>
+      <div id="fiche-media"></div>
+      <p id="fiche-texte"></p>
+      <div id="fiche-lien"></div>
+    </div>
+  </dialog>
+
+  <script src="contenu.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
