@@ -6,8 +6,9 @@
 const CONFIG = {
   annee: 2026,                       // l’année du calendrier
   nbJours: 24,                       // 24 ou 25 cases
-  titre: "Le Vestiaire de l’Avent",  // titre affiché en haut
-  sousTitre: "Une case par jour. Pas de raccourci : chaque porte s’ouvre à sa date."
+  titre: "L’Avent des Champions",    // titre affiché en haut
+  sousTitre: "24 maillots, 24 défis. Chaque case s’ouvre à sa date, pas avant.",
+  piedDePage: "Joyeuses fêtes et bon sport !"  // message sur la neige, en bas
 };
 
 /* Pour chaque jour, tu peux renseigner :

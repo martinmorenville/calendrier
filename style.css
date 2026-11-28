@@ -1,13 +1,17 @@
 :root {
-  --fond: #0d2a45;
-  --fond-clair: #143a5e;
-  --acier: #3b7ea1;
-  --acier-sombre: #2a6080;
-  --ligne: #f4f7fa;
-  --signal: #ffe14a;
-  --texte: #eaf1f7;
-  --texte-doux: #a9bfd2;
-  --encre: #0d2a45;
+  --nuit: #0b1d3a;
+  --glace-fond: #1c3f6e;
+  --glace: #bfe0f5;
+  --neige: #eef4fa;
+  --rouge: #c8202f;
+  --rouge-sombre: #9d1624;
+  --sapin: #1f6b4a;
+  --sapin-sombre: #15503a;
+  --sapin-clair: #3fae7a;
+  --or: #ffcc4d;
+  --texte: #e8f0f8;
+  --texte-doux: #a8c2da;
+  --encre: #0b1d3a;
   --police-titre: "Barlow Condensed", "Arial Narrow", sans-serif;
   --police-texte: "Barlow", system-ui, sans-serif;
 }
@@ -17,38 +21,90 @@
 html { color-scheme: dark; }
 
 body {
+  position: relative;
   margin: 0;
   min-height: 100vh;
-  background:
-    repeating-linear-gradient(90deg, transparent 0 79px, rgba(255, 255, 255, 0.04) 79px 80px),
-    linear-gradient(180deg, var(--fond-clair), var(--fond) 340px);
+  overflow-x: hidden;
+  background: linear-gradient(180deg, var(--nuit) 0, var(--glace-fond) 65%, #2a5688 100%);
   color: var(--texte);
   font-family: var(--police-texte);
   font-size: 1.05rem;
   line-height: 1.55;
 }
 
+/* étoiles dans le ciel */
+body::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 460px;
+  pointer-events: none;
+  background:
+    radial-gradient(1.5px 1.5px at 8% 22%, rgba(255, 255, 255, 0.9), transparent),
+    radial-gradient(1px 1px at 17% 60%, rgba(255, 255, 255, 0.7), transparent),
+    radial-gradient(2px 2px at 29% 14%, rgba(255, 255, 255, 0.85), transparent),
+    radial-gradient(1px 1px at 41% 48%, rgba(255, 255, 255, 0.6), transparent),
+    radial-gradient(1.5px 1.5px at 55% 20%, rgba(255, 255, 255, 0.8), transparent),
+    radial-gradient(1px 1px at 68% 66%, rgba(255, 255, 255, 0.6), transparent),
+    radial-gradient(2px 2px at 79% 12%, rgba(255, 255, 255, 0.9), transparent),
+    radial-gradient(1px 1px at 91% 44%, rgba(255, 255, 255, 0.7), transparent),
+    radial-gradient(1.5px 1.5px at 96% 80%, rgba(255, 255, 255, 0.6), transparent);
+}
+
+#neige {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* ---------- Guirlande ---------- */
+
+.guirlande {
+  position: relative;
+  height: 34px;
+  filter: drop-shadow(0 0 6px rgba(255, 204, 77, 0.45));
+  background:
+    radial-gradient(circle at 12px 18px, var(--rouge) 0 6px, transparent 7px) 0 0 / 96px 34px repeat-x,
+    radial-gradient(circle at 36px 24px, var(--or) 0 6px, transparent 7px) 0 0 / 96px 34px repeat-x,
+    radial-gradient(circle at 60px 18px, var(--sapin-clair) 0 6px, transparent 7px) 0 0 / 96px 34px repeat-x,
+    radial-gradient(circle at 84px 24px, #5cc3f2 0 6px, transparent 7px) 0 0 / 96px 34px repeat-x,
+    linear-gradient(#26364f, #26364f) 0 8px / 100% 2px no-repeat;
+  animation: scintille 3.2s ease-in-out infinite;
+}
+
+@keyframes scintille {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.78; }
+}
+
 /* ---------- En-tête ---------- */
 
 .entete {
+  position: relative;
   max-width: 1040px;
   margin: 0 auto;
-  padding: 3rem 1.25rem 1.5rem;
+  padding: 2.2rem 1.25rem 1.5rem;
 }
 
 .entete h1 {
   margin: 0;
   font-family: var(--police-titre);
+  font-style: italic;
   font-weight: 800;
-  font-size: clamp(2.6rem, 8vw, 5rem);
+  font-size: clamp(2.8rem, 9vw, 5.4rem);
   line-height: 0.95;
   letter-spacing: 0.01em;
   text-transform: uppercase;
+  color: var(--neige);
+  text-shadow: 3px 3px 0 var(--rouge), 6px 6px 0 rgba(0, 0, 0, 0.25);
 }
 
 .sous-titre {
   max-width: 52ch;
-  margin: 1rem 0 0;
+  margin: 1.2rem 0 0;
   color: var(--texte-doux);
 }
 
@@ -56,73 +112,74 @@ body {
   display: inline-block;
   margin: 1.25rem 0 0;
   padding: 0.35rem 0.8rem;
-  border-left: 4px solid var(--signal);
-  background: rgba(255, 255, 255, 0.07);
+  border-left: 4px solid var(--or);
+  background: rgba(255, 255, 255, 0.08);
   font-weight: 500;
 }
 
-/* ---------- Grille de casiers ---------- */
+/* ---------- Grille de maillots ---------- */
 
 .grille {
   list-style: none;
   max-width: 1040px;
   margin: 0 auto;
-  padding: 1rem 1.25rem 4rem;
+  padding: 1.5rem 1.25rem 3rem;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 1.6rem 1.1rem;
 }
 
 .grille li {
-  perspective: 700px;
+  position: relative;
+  padding-top: 16px;
+  filter: drop-shadow(0 8px 6px rgba(0, 0, 0, 0.35));
+}
+
+/* cintre */
+.grille li::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 30px;
+  height: 14px;
+  transform: translateX(-50%);
+  border: 3px solid #c3d0dc;
+  border-bottom: 0;
+  border-radius: 16px 16px 0 0;
 }
 
 .casier {
+  --corps: var(--rouge);
+  --corps-sombre: var(--rouge-sombre);
+  --manche: var(--neige);
   position: relative;
   display: block;
   width: 100%;
-  aspect-ratio: 2 / 3;
+  aspect-ratio: 1 / 1.08;
   padding: 0;
   border: 0;
-  border-radius: 4px;
-  background: linear-gradient(180deg, var(--acier), var(--acier-sombre));
-  box-shadow:
-    inset 0 0 0 3px rgba(255, 255, 255, 0.14),
-    0 6px 0 rgba(0, 0, 0, 0.28);
-  color: var(--ligne);
+  color: var(--neige);
   font-family: var(--police-titre);
   cursor: pointer;
-  transform-origin: left center;
-  transition: transform 0.35s ease, filter 0.2s ease;
-}
-
-/* grilles d’aération */
-.casier::before {
-  content: "";
-  position: absolute;
-  top: 9%;
-  left: 18%;
-  right: 18%;
-  height: 16%;
-  background: repeating-linear-gradient(
-    180deg,
-    rgba(0, 0, 0, 0.35) 0 3px,
-    transparent 3px 8px
+  transform-origin: 50% -10%;
+  transition: transform 0.3s ease;
+  clip-path: polygon(
+    36% 0, 42% 8%, 50% 10%, 58% 8%, 64% 0,
+    82% 6%, 100% 24%, 100% 42%, 82% 36%,
+    82% 100%, 18% 100%,
+    18% 36%, 0 42%, 0 24%, 18% 6%
   );
-  border-radius: 2px;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.08) 0 6px, transparent 6px 12px),
+    linear-gradient(0deg, var(--manche) 0 5%, transparent 5%),
+    linear-gradient(90deg, var(--manche) 0 18%, transparent 18% 82%, var(--manche) 82% 100%),
+    linear-gradient(90deg, var(--corps-sombre), var(--corps) 30%, var(--corps) 70%, var(--corps-sombre));
 }
 
-/* poignée */
-.casier::after {
-  content: "";
-  position: absolute;
-  right: 12%;
-  top: 56%;
-  width: 7px;
-  height: 22%;
-  border-radius: 3px;
-  background: var(--ligne);
-  opacity: 0.85;
+.grille li:nth-child(even) .casier {
+  --corps: var(--sapin);
+  --corps-sombre: var(--sapin-sombre);
 }
 
 .casier-num {
@@ -130,56 +187,78 @@ body {
   left: 0;
   right: 0;
   top: 33%;
-  font-size: 2.6rem;
+  font-style: italic;
+  font-size: 2.5rem;
   font-weight: 800;
   line-height: 1;
   text-align: center;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.28);
 }
 
 .casier-cadenas {
   position: absolute;
-  left: 14%;
-  bottom: 9%;
+  left: 50%;
+  bottom: 15%;
   width: 22px;
   height: 22px;
-  fill: currentColor;
-  opacity: 0.9;
+  margin-left: -11px;
+  fill: var(--nuit);
+  z-index: 1;
 }
 
-.casier-cadenas[hidden] { display: none; }
-
-/* casier verrouillé */
+/* maillot verrouillé : pris dans la glace */
 .casier[data-etat="verrouille"] {
-  filter: saturate(0.35) brightness(0.72);
+  filter: saturate(0.3) brightness(0.9);
   cursor: not-allowed;
 }
 
-/* casier du jour */
-.casier[data-etat="aujourdhui"] {
-  box-shadow:
-    inset 0 0 0 3px var(--signal),
-    0 0 0 3px var(--signal),
-    0 6px 0 rgba(0, 0, 0, 0.28);
+.casier[data-etat="verrouille"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(160deg, rgba(220, 240, 255, 0.6), rgba(220, 240, 255, 0.15) 55%, rgba(220, 240, 255, 0.45));
+}
+
+/* maillot du jour */
+.grille li:has(> .casier[data-etat="aujourdhui"]) {
   animation: halo 2.2s ease-in-out infinite;
 }
 
-/* casier déjà ouvert */
-.casier[data-etat="ouvert"],
-.casier[data-etat="aujourdhui"][data-vu="oui"] {
-  transform: rotateY(-32deg);
-  background: linear-gradient(180deg, var(--acier-sombre), #1f4a63);
+/* maillot déjà ouvert */
+.casier[data-etat="ouvert"]::after {
+  content: "★";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 12%;
+  color: var(--or);
+  font-size: 1.3rem;
+  line-height: 1;
+  text-align: center;
 }
 
-.casier:hover[data-etat="disponible"],
-.casier:hover[data-etat="aujourdhui"] {
-  transform: rotateY(-12deg);
+.casier[data-etat="disponible"]:hover,
+.casier[data-etat="aujourdhui"]:hover,
+.casier[data-etat="ouvert"]:hover {
+  transform: rotate(4deg);
 }
 
 .casier:focus-visible,
 .fiche-fermer:focus-visible,
 .fiche-lien a:focus-visible {
-  outline: 3px solid var(--signal);
-  outline-offset: 4px;
+  outline: 3px solid var(--or);
+  outline-offset: 3px;
+}
+
+/* le clip-path coupe les contours : on dessine le focus sur le <li> */
+.casier:focus-visible { outline: none; }
+
+.grille li:has(> .casier:focus-visible) {
+  filter:
+    drop-shadow(0 0 2px var(--or))
+    drop-shadow(0 0 2px var(--or))
+    drop-shadow(0 0 3px var(--or));
 }
 
 .casier.secoue {
@@ -187,8 +266,8 @@ body {
 }
 
 @keyframes halo {
-  0%, 100% { filter: brightness(1); }
-  50%      { filter: brightness(1.18); }
+  0%, 100% { filter: drop-shadow(0 0 6px rgba(255, 204, 77, 0.7)) drop-shadow(0 8px 6px rgba(0, 0, 0, 0.35)); }
+  50%      { filter: drop-shadow(0 0 16px rgba(255, 204, 77, 1)) drop-shadow(0 8px 6px rgba(0, 0, 0, 0.35)); }
 }
 
 @keyframes secousse {
@@ -199,6 +278,26 @@ body {
   80%      { translate: 4px; }
 }
 
+/* ---------- Sol enneigé ---------- */
+
+.sol {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 170px;
+  padding-bottom: 1.2rem;
+  color: var(--encre);
+  font-family: var(--police-titre);
+  font-size: 1.3rem;
+  font-weight: 700;
+  background:
+    radial-gradient(ellipse 60% 100% at 18% 100%, #f6fafd 0 98%, transparent 100%),
+    radial-gradient(ellipse 55% 85% at 82% 100%, #dbe8f4 0 98%, transparent 100%);
+}
+
+.sol p { margin: 0; }
+
 /* ---------- Fiche (fenêtre d’une case) ---------- */
 
 .fiche {
@@ -206,13 +305,13 @@ body {
   padding: 0;
   border: 0;
   border-radius: 6px;
-  background: var(--ligne);
+  background: var(--neige);
   color: var(--encre);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
 }
 
 .fiche::backdrop {
-  background: rgba(5, 18, 32, 0.78);
+  background: rgba(5, 14, 30, 0.8);
 }
 
 .fiche-bandeau {
@@ -220,14 +319,17 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: 0.6rem 0.6rem 0.6rem 1.25rem;
-  background: var(--signal);
-  color: var(--encre);
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.1) 0 6px, transparent 6px 12px),
+    var(--rouge);
+  color: var(--neige);
 }
 
 .fiche-jour {
   font-family: var(--police-titre);
+  font-style: italic;
   font-weight: 700;
-  font-size: 1.35rem;
+  font-size: 1.4rem;
 }
 
 .fiche-fermer {
@@ -236,13 +338,13 @@ body {
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: var(--encre);
+  color: var(--neige);
   font-size: 1.9rem;
   line-height: 1;
   cursor: pointer;
 }
 
-.fiche-fermer:hover { background: rgba(13, 42, 69, 0.12); }
+.fiche-fermer:hover { background: rgba(255, 255, 255, 0.18); }
 
 .fiche-corps {
   padding: 1.25rem 1.25rem 1.5rem;
@@ -251,6 +353,7 @@ body {
 .fiche-corps h2 {
   margin: 0 0 0.75rem;
   font-family: var(--police-titre);
+  font-style: italic;
   font-weight: 800;
   font-size: 2rem;
   line-height: 1.05;
@@ -277,19 +380,24 @@ body {
   display: inline-block;
   padding: 0.55rem 1rem;
   border-radius: 4px;
-  background: var(--encre);
-  color: var(--ligne);
+  background: var(--sapin);
+  color: var(--neige);
   font-weight: 500;
   text-decoration: none;
 }
 
-.fiche-lien a:hover { background: var(--acier-sombre); }
+.fiche-lien a:hover { background: var(--sapin-sombre); }
 
 @media (prefers-reduced-motion: reduce) {
+  .guirlande,
   .casier,
-  .casier[data-etat="aujourdhui"],
-  .casier.secoue {
+  .casier.secoue,
+  .grille li:has(> .casier[data-etat="aujourdhui"]) {
     animation: none;
     transition: none;
+  }
+
+  .grille li:has(> .casier[data-etat="aujourdhui"]) {
+    filter: drop-shadow(0 0 10px rgba(255, 204, 77, 0.9)) drop-shadow(0 8px 6px rgba(0, 0, 0, 0.35));
   }
 }

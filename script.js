@@ -218,5 +218,59 @@
     if (evenement.target === fiche) fermerFiche();
   });
 
+  /* ---------- Pied de page ---------- */
+  document.getElementById("pied").textContent = CONFIG.piedDePage || "";
+
+  /* ---------- Neige ---------- */
+  function lancerNeige() {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    var canvas = document.getElementById("neige");
+    var ctx = canvas.getContext("2d");
+    var largeur, hauteur, flocons = [];
+
+    function dimensionner() {
+      var ratio = window.devicePixelRatio || 1;
+      largeur = window.innerWidth;
+      hauteur = window.innerHeight;
+      canvas.width = largeur * ratio;
+      canvas.height = hauteur * ratio;
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      var nombre = Math.min(110, Math.floor(largeur / 11));
+      while (flocons.length < nombre) {
+        flocons.push({
+          x: Math.random() * largeur,
+          y: Math.random() * hauteur,
+          r: 1 + Math.random() * 2.4,
+          v: 0.4 + Math.random() * 1,
+          p: Math.random() * Math.PI * 2
+        });
+      }
+      flocons.length = nombre;
+    }
+
+    function dessiner() {
+      ctx.clearRect(0, 0, largeur, hauteur);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+      for (var i = 0; i < flocons.length; i++) {
+        var f = flocons[i];
+        f.y += f.v;
+        f.p += 0.015;
+        f.x += Math.sin(f.p) * 0.4;
+        if (f.y > hauteur + 5) { f.y = -5; f.x = Math.random() * largeur; }
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      requestAnimationFrame(dessiner);
+    }
+
+    dimensionner();
+    window.addEventListener("resize", dimensionner);
+    dessiner();
+  }
+
+  lancerNeige();
+
   afficher();
 })();

@@ -7,10 +7,13 @@
   <meta name="description" content="Un calendrier de l’Avent sportif : une case par jour, ouverte à sa date.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <canvas id="neige" aria-hidden="true"></canvas>
+  <div class="guirlande" aria-hidden="true"></div>
+
   <header class="entete">
     <h1 id="titre"></h1>
     <p id="sous-titre" class="sous-titre"></p>
@@ -20,6 +23,10 @@
   <main>
     <ul id="grille" class="grille"></ul>
   </main>
+
+  <footer class="sol">
+    <p id="pied"></p>
+  </footer>
 
   <dialog id="fiche" class="fiche" aria-labelledby="fiche-titre">
     <div class="fiche-bandeau">
