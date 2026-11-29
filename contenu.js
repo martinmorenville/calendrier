@@ -12,7 +12,7 @@ const CONFIG = {
 
   /* Épreuves spéciales : une case flamboyante tous les N jours (5, 10, 15…).
      Elles sont toujours visibles, même avant leur date. Mets 0 pour les désactiver. */
-  epreuveTousLes: 5,
+  epreuveTousLes: 7,
   nomEpreuve: "Épreuve de Tinmar",
   imageEpreuve: "images/tinmar.jpg"   // image affichée en fond de ces cases
 };
