@@ -61,7 +61,16 @@ const PARTICIPANTS = [
    ========================================================= */
 
 const JOURS = {
-  1:  { titre: "L’échauffement",     texte: "Cinq minutes pour réveiller le corps : rotations des chevilles, des hanches et des épaules, puis 20 montées de genoux. À ton rythme." },
+   1:  { titre: "L’échauffement",
+        texte: "Ho ! Ho ! Ho ! Bienvenue dans ce calendrier de l’avent pour tous mes petits sportifs, l’hiver commence et le froid toque à la porte, donc quoi de mieux pour se réchauffer que de s’échauffer ! Je vous propose donc une petite séance d’étirements pour ce premier jour et pour bien préparer le mois qui arrive !\n\n" +
+               "Le Chat-Vache (60 sec)\n" +
+               "Position de l’enfant (60 sec)\n" +
+               "Le pont fessier (60 sec)\n" +
+               "Torsion spinale allongée (2*40)\n" +
+               "Chevalier servant avec va et vient (2x60 sec)\n" +
+               "Pince debout (60 sec)\n" +
+               "Étirement des bras en allant chercher le plus haut possible (60 sec)\n\n" +
+               "Rechercher sur Google si vous ne connaissez pas l’exo" },
   2:  { titre: "Les squats",         texte: "Débutant : 10 squats, avec une chaise derrière toi si besoin.\nIntermédiaire : 20 squats, en descendant lentement." },
   3:  { titre: "Marche active",      texte: "Débutant : 20 minutes de marche à bon rythme.\nIntermédiaire : 30 minutes, avec 5 accélérations d’une minute." },
   4:  { titre: "La planche",         texte: "Débutant : planche sur les genoux, 20 secondes.\nIntermédiaire : planche complète, 40 secondes." },
