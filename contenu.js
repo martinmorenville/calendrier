@@ -15,7 +15,7 @@ const CONFIG = {
      Exemple : deverrouilles: [6]  ou  deverrouilles: [6, 13]
      Pour la reverrouiller, retire simplement son numéro de la liste.
      (Après modification, envoie le fichier sur GitHub : le site se met à jour en ~1 minute.) */
-  deverrouilles: [19,13],
+  deverrouilles: [],
 
   /* Épreuves spéciales : une case flamboyante tous les N jours, à partir d’un jour donné.
      Ici : le 6, puis le 13, le 20 et le 27 décembre (des dimanches en 2026, donc en bout de ligne).
@@ -39,12 +39,12 @@ const CONFIG = {
    ========================================================= */
 
 const PARTICIPANTS = [
-  { nom: "Participant 1", points: 120, image: "images/participant1.png" },
-  { nom: "Participant 2", points: 95,  image: "images/participant2.png" },
-  { nom: "Participant 3", points: 95,  image: "images/participant3.png" },
-  { nom: "Participant 4", points: 60,  image: "images/participant4.png" },
-  { nom: "Participant 5", points: 45,  image: "images/participant5.png" },
-  { nom: "Participant 6", points: 10,  image: "images/participant6.png" }
+  { nom: "Matthys", points: 0, image: "images/participant1.png" },
+  { nom: "Lilian", points: 0,  image: "images/participant2.png" },
+  { nom: "Naël", points: 0,  image: "images/participant3.png" },
+  { nom: "Mathias", points: 0,  image: "images/participant4.png" },
+  { nom: "Ny-Harena", points: 0,  image: "images/participant5.png" },
+  { nom: "Martin", points: 0,  image: "images/participant6.png" }
 ];
 
 /* =========================================================

@@ -20,7 +20,6 @@
   --marge: clamp(0.5rem, 3vw, 1.25rem);
   --gap-x: clamp(0.25rem, 1.4vw, 1.1rem);
   --gap-y: clamp(0.5rem, 2.2vw, 1.5rem);
-  --crochet: clamp(8px, 1.4vw, 14px);
 }
 
 * { box-sizing: border-box; }
@@ -164,23 +163,8 @@ body::before {
 
 .grille li {
   position: relative;
-  padding-top: calc(var(--crochet) + 2px);
   container-type: inline-size;
   filter: drop-shadow(0 8px 6px rgba(0, 0, 0, 0.35));
-}
-
-/* cintre */
-.grille li::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: clamp(16px, 3vw, 30px);
-  height: var(--crochet);
-  transform: translateX(-50%);
-  border: clamp(2px, 0.3vw, 3px) solid #c3d0dc;
-  border-bottom: 0;
-  border-radius: 16px 16px 0 0;
 }
 
 /* jours du mois précédent / suivant, comme sur un calendrier */
@@ -188,14 +172,11 @@ body::before {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding-top: 0;
   filter: none;
   color: rgba(232, 240, 248, 0.3);
   font-family: var(--police-titre);
   font-weight: 700;
 }
-
-.grille li.hors-mois::before { display: none; }
 
 .hors-mois span { font-size: 24cqw; }
 
@@ -214,7 +195,7 @@ body::before {
   color: var(--neige);
   font-family: var(--police-titre);
   cursor: pointer;
-  transform-origin: 50% -10%;
+  transform-origin: 50% 50%;
   transition: transform 0.3s ease;
   clip-path: polygon(
     36% 0, 37.9% 5%, 43% 8.7%, 50% 10%, 57% 8.7%, 62.1% 5%, 64% 0,
