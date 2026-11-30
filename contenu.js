@@ -44,6 +44,8 @@ const PARTICIPANTS = [
   { nom: "Naël", points: 0,  image: "images/participant3.png" },
   { nom: "Mathias", points: 0,  image: "images/participant4.png" },
   { nom: "Ny-Harena", points: 0,  image: "images/participant5.png" },
+  { nom: "Edgar", points: 0,  image: "images/participant7.png" },
+  { nom: "Mattéo", points: 0,  image: "images/participant8.png" },
   { nom: "Martin", points: 0,  image: "images/participant6.png" }
 ];
 
