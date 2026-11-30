@@ -9,11 +9,18 @@
   --sapin-sombre: #15503a;
   --sapin-clair: #3fae7a;
   --or: #ffcc4d;
+  --argent: #cfd9e3;
+  --bronze: #d28b4f;
   --texte: #e8f0f8;
   --texte-doux: #a8c2da;
   --encre: #0b1d3a;
   --police-titre: "Barlow Condensed", "Arial Narrow", sans-serif;
   --police-texte: "Barlow", system-ui, sans-serif;
+
+  --marge: clamp(0.5rem, 3vw, 1.25rem);
+  --gap-x: clamp(0.25rem, 1.4vw, 1.1rem);
+  --gap-y: clamp(0.5rem, 2.2vw, 1.5rem);
+  --crochet: clamp(8px, 1.4vw, 14px);
 }
 
 * { box-sizing: border-box; }
@@ -86,7 +93,7 @@ body::before {
   position: relative;
   max-width: 1040px;
   margin: 0 auto;
-  padding: 2.2rem 1.25rem 1.5rem;
+  padding: 2.2rem var(--marge) 0.5rem;
 }
 
 .entete h1 {
@@ -94,7 +101,7 @@ body::before {
   font-family: var(--police-titre);
   font-style: italic;
   font-weight: 800;
-  font-size: clamp(2.8rem, 9vw, 5.4rem);
+  font-size: clamp(2.6rem, 9vw, 5.4rem);
   line-height: 0.95;
   letter-spacing: 0.01em;
   text-transform: uppercase;
@@ -117,21 +124,48 @@ body::before {
   font-weight: 500;
 }
 
-/* ---------- Grille de maillots ---------- */
+/* ---------- Calendrier : en-têtes de semaine + grille ---------- */
 
+.semaine,
 .grille {
   list-style: none;
   max-width: 1040px;
   margin: 0 auto;
-  padding: 1.5rem 1.25rem 3rem;
+  padding-left: var(--marge);
+  padding-right: var(--marge);
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-  gap: 1.6rem 1.1rem;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  column-gap: var(--gap-x);
+}
+
+.semaine {
+  padding-top: 1.6rem;
+  padding-bottom: 0.4rem;
+}
+
+.semaine li {
+  text-align: center;
+  color: var(--texte-doux);
+  font-family: var(--police-titre);
+  font-size: clamp(0.85rem, 2.6vw, 1.2rem);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* le dimanche = jour des épreuves */
+.semaine li:last-child { color: var(--or); }
+
+.grille {
+  row-gap: var(--gap-y);
+  padding-top: 0.6rem;
+  padding-bottom: 2.5rem;
 }
 
 .grille li {
   position: relative;
-  padding-top: 16px;
+  padding-top: calc(var(--crochet) + 2px);
+  container-type: inline-size;
   filter: drop-shadow(0 8px 6px rgba(0, 0, 0, 0.35));
 }
 
@@ -141,13 +175,31 @@ body::before {
   position: absolute;
   top: 0;
   left: 50%;
-  width: 30px;
-  height: 14px;
+  width: clamp(16px, 3vw, 30px);
+  height: var(--crochet);
   transform: translateX(-50%);
-  border: 3px solid #c3d0dc;
+  border: clamp(2px, 0.3vw, 3px) solid #c3d0dc;
   border-bottom: 0;
   border-radius: 16px 16px 0 0;
 }
+
+/* jours du mois précédent / suivant, comme sur un calendrier */
+.grille li.hors-mois {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 0;
+  filter: none;
+  color: rgba(232, 240, 248, 0.3);
+  font-family: var(--police-titre);
+  font-weight: 700;
+}
+
+.grille li.hors-mois::before { display: none; }
+
+.hors-mois span { font-size: 24cqw; }
+
+/* ---------- Maillot (tous identiques) ---------- */
 
 .casier {
   --corps: var(--rouge);
@@ -165,30 +217,26 @@ body::before {
   transform-origin: 50% -10%;
   transition: transform 0.3s ease;
   clip-path: polygon(
-    36% 0, 42% 8%, 50% 10%, 58% 8%, 64% 0,
+    36% 0, 37.9% 5%, 43% 8.7%, 50% 10%, 57% 8.7%, 62.1% 5%, 64% 0,
     82% 6%, 100% 24%, 100% 42%, 82% 36%,
     82% 100%, 18% 100%,
     18% 36%, 0 42%, 0 24%, 18% 6%
   );
   background:
+    radial-gradient(ellipse 14% 10% at 50% 0, transparent 0 100%, var(--manche) 100% 135%, transparent 135%),
     repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.08) 0 6px, transparent 6px 12px),
     linear-gradient(0deg, var(--manche) 0 5%, transparent 5%),
     linear-gradient(90deg, var(--manche) 0 18%, transparent 18% 82%, var(--manche) 82% 100%),
     linear-gradient(90deg, var(--corps-sombre), var(--corps) 30%, var(--corps) 70%, var(--corps-sombre));
 }
 
-.grille li:nth-child(even) .casier {
-  --corps: var(--sapin);
-  --corps-sombre: var(--sapin-sombre);
-}
-
 .casier-num {
   position: absolute;
   left: 0;
   right: 0;
-  top: 33%;
+  top: 34%;
   font-style: italic;
-  font-size: 2.5rem;
+  font-size: 30cqw;
   font-weight: 800;
   line-height: 1;
   text-align: center;
@@ -198,10 +246,10 @@ body::before {
 .casier-cadenas {
   position: absolute;
   left: 50%;
-  bottom: 15%;
-  width: 22px;
-  height: 22px;
-  margin-left: -11px;
+  bottom: 14%;
+  width: 16cqw;
+  height: 16cqw;
+  margin-left: -8cqw;
   fill: var(--nuit);
   z-index: 1;
 }
@@ -216,8 +264,7 @@ body::before {
   content: "";
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(160deg, rgba(220, 240, 255, 0.6), rgba(220, 240, 255, 0.15) 55%, rgba(220, 240, 255, 0.45));
+  background: linear-gradient(160deg, rgba(220, 240, 255, 0.6), rgba(220, 240, 255, 0.15) 55%, rgba(220, 240, 255, 0.45));
 }
 
 /* maillot du jour */
@@ -231,9 +278,9 @@ body::before {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 12%;
+  bottom: 11%;
   color: var(--or);
-  font-size: 1.3rem;
+  font-size: 15cqw;
   line-height: 1;
   text-align: center;
 }
@@ -242,13 +289,6 @@ body::before {
 .casier[data-etat="aujourdhui"]:hover,
 .casier[data-etat="ouvert"]:hover {
   transform: rotate(4deg);
-}
-
-.casier:focus-visible,
-.fiche-fermer:focus-visible,
-.fiche-lien a:focus-visible {
-  outline: 3px solid var(--or);
-  outline-offset: 3px;
 }
 
 /* le clip-path coupe les contours : on dessine le focus sur le <li> */
@@ -276,6 +316,299 @@ body::before {
   40%      { translate: 6px; }
   60%      { translate: -4px; }
   80%      { translate: 4px; }
+}
+
+/* =========================================================
+   Épreuves de Tinmar : case flamboyante en bout de ligne (dimanche)
+   ========================================================= */
+
+.casier--epreuve {
+  overflow: hidden;
+  clip-path: none;
+  border-radius: clamp(3px, 0.7vw, 6px);
+  text-align: left;
+  transform-origin: 50% 50%;
+  background:
+    linear-gradient(0deg, rgba(110, 10, 0, 0.9) 0, rgba(110, 10, 0, 0.3) 45%, rgba(0, 0, 0, 0.2) 100%),
+    var(--image-epreuve) 50% 12% / cover no-repeat,
+    #3a0d05;
+  box-shadow:
+    0 0 0 max(2px, 2cqw) var(--or),
+    0 0 0 max(3px, 4cqw) var(--rouge-sombre),
+    0 0 18px 4px rgba(255, 110, 20, 0.6);
+  animation: braise 1.8s ease-in-out infinite;
+}
+
+/* flammes en bas de la case */
+.casier--epreuve::after {
+  content: "";
+  position: absolute;
+  left: -5%;
+  right: -5%;
+  bottom: -8%;
+  height: 40%;
+  pointer-events: none;
+  opacity: 0.8;
+  filter: blur(1px);
+  transform-origin: 50% 100%;
+  animation: flammes 1.1s ease-in-out infinite alternate;
+  background:
+    radial-gradient(ellipse 18% 70% at 10% 100%, #ff5a00 0 55%, transparent 70%),
+    radial-gradient(ellipse 14% 90% at 26% 100%, #ffb000 0 50%, transparent 68%),
+    radial-gradient(ellipse 20% 75% at 44% 100%, #ff3b00 0 55%, transparent 70%),
+    radial-gradient(ellipse 15% 95% at 62% 100%, #ffc400 0 50%, transparent 68%),
+    radial-gradient(ellipse 19% 70% at 80% 100%, #ff5a00 0 55%, transparent 70%),
+    radial-gradient(ellipse 14% 85% at 95% 100%, #ffb000 0 50%, transparent 68%);
+}
+
+.epreuve-num {
+  position: absolute;
+  left: 7cqw;
+  top: 3cqw;
+  z-index: 1;
+  color: var(--or);
+  font-style: italic;
+  font-size: 34cqw;
+  font-weight: 800;
+  line-height: 1;
+  text-shadow: 2px 2px 0 var(--rouge-sombre), 0 0 14px rgba(255, 140, 0, 0.9);
+}
+
+.epreuve-label {
+  position: absolute;
+  left: 7cqw;
+  bottom: 6cqw;
+  z-index: 1;
+  max-width: 86cqw;
+  color: #fff;
+  font-style: italic;
+  font-size: 13cqw;
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8), 2px 2px 0 var(--rouge-sombre);
+}
+
+/* cases trop petites (téléphone) : le numéro et les flammes suffisent */
+@container (max-width: 76px) {
+  .epreuve-label { display: none; }
+}
+
+.casier--epreuve:hover {
+  transform: scale(1.04) rotate(-1.5deg);
+}
+
+.casier--epreuve:focus-visible {
+  outline: 3px solid var(--or);
+  outline-offset: 4px;
+}
+
+.grille li.epreuve:has(> .casier:focus-visible) {
+  filter: drop-shadow(0 8px 6px rgba(0, 0, 0, 0.35));
+}
+
+@keyframes braise {
+  0%, 100% {
+    box-shadow: 0 0 0 max(2px, 2cqw) var(--or), 0 0 0 max(3px, 4cqw) var(--rouge-sombre), 0 0 16px 3px rgba(255, 110, 20, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 max(2px, 2cqw) var(--or), 0 0 0 max(3px, 4cqw) var(--rouge-sombre), 0 0 28px 8px rgba(255, 170, 30, 0.85);
+  }
+}
+
+@keyframes flammes {
+  0%   { transform: scaleY(0.88) skewX(-2deg); }
+  100% { transform: scaleY(1.12) skewX(2deg); }
+}
+
+/* épreuve verrouillée : la case est prise dans la glace, les flammes sont éteintes */
+.casier--epreuve[data-etat="epreuve-verrouillee"] {
+  animation: none;
+  cursor: not-allowed;
+  filter: saturate(0.35) brightness(0.82);
+  box-shadow: 0 0 0 max(2px, 2cqw) #8aa3b8, 0 0 0 max(3px, 4cqw) #4b6379;
+}
+
+.casier--epreuve[data-etat="epreuve-verrouillee"]::after {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 100%;
+  opacity: 1;
+  filter: none;
+  animation: none;
+  transform: none;
+  background: linear-gradient(160deg, rgba(220, 240, 255, 0.55), rgba(220, 240, 255, 0.12) 55%, rgba(220, 240, 255, 0.4));
+}
+
+.casier--epreuve[data-etat="epreuve-verrouillee"] .casier-cadenas {
+  left: auto;
+  right: 7cqw;
+  top: 6cqw;
+  bottom: auto;
+  width: 18cqw;
+  height: 18cqw;
+  margin-left: 0;
+  fill: #fff;
+  z-index: 2;
+}
+
+.casier--epreuve[data-etat="epreuve-verrouillee"]:hover {
+  transform: none;
+}
+
+/* ---------- Blocs du bas : classement et participants ---------- */
+
+.bloc {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 1rem var(--marge) 2rem;
+}
+
+.bloc[hidden] { display: none; }
+
+.bloc h2 {
+  margin: 0 0 1rem;
+  font-family: var(--police-titre);
+  font-style: italic;
+  font-weight: 800;
+  font-size: clamp(1.9rem, 5vw, 2.6rem);
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--neige);
+  text-shadow: 2px 2px 0 var(--rouge);
+}
+
+/* photo de profil ronde, comme sur Discord */
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  overflow: hidden;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  background: var(--glace-fond);
+  color: var(--neige);
+  font-family: var(--police-titre);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.avatar--petit { width: 46px; height: 46px; font-size: 1.5rem; }
+.avatar--grand { width: 84px; height: 84px; font-size: 2.4rem; border-width: 3px; }
+.avatar--vide  { background: linear-gradient(135deg, var(--rouge), var(--rouge-sombre)); }
+
+/* classement */
+.classement {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: 720px;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.ligne {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.4rem 46px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.55rem 0.9rem 0.65rem 0.7rem;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* barre de progression par rapport au premier */
+.ligne::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: var(--part);
+  background: var(--or);
+  opacity: 0.8;
+}
+
+.rang {
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  font-family: var(--police-titre);
+  font-style: italic;
+  font-size: 1.3rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.ligne[data-podium="1"] .rang { background: var(--or); color: var(--encre); }
+.ligne[data-podium="2"] .rang { background: var(--argent); color: var(--encre); }
+.ligne[data-podium="3"] .rang { background: var(--bronze); color: var(--encre); }
+
+.nom {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.points {
+  color: var(--texte-doux);
+  font-family: var(--police-titre);
+  font-size: 1.1rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.points strong {
+  color: var(--or);
+  font-size: 1.6rem;
+  font-style: italic;
+  font-weight: 800;
+}
+
+/* participants */
+.participants {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.4rem 1.6rem;
+}
+
+.participants li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  width: 96px;
+}
+
+.participant-nom {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  color: var(--texte);
+  font-size: 0.95rem;
+  line-height: 1.2;
+  text-align: center;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 /* ---------- Sol enneigé ---------- */
@@ -346,6 +679,12 @@ body::before {
 
 .fiche-fermer:hover { background: rgba(255, 255, 255, 0.18); }
 
+.fiche-fermer:focus-visible,
+.fiche-lien a:focus-visible {
+  outline: 3px solid var(--or);
+  outline-offset: 3px;
+}
+
 .fiche-corps {
   padding: 1.25rem 1.25rem 1.5rem;
 }
@@ -389,128 +728,6 @@ body::before {
 
 .fiche-lien a:hover { background: var(--sapin-sombre); }
 
-@media (prefers-reduced-motion: reduce) {
-  .guirlande,
-  .casier,
-  .casier.secoue,
-  .grille li:has(> .casier[data-etat="aujourdhui"]) {
-    animation: none;
-    transition: none;
-  }
-
-  .grille li:has(> .casier[data-etat="aujourdhui"]) {
-    filter: drop-shadow(0 0 10px rgba(255, 204, 77, 0.9)) drop-shadow(0 8px 6px rgba(0, 0, 0, 0.35));
-  }
-}
-
-/* =========================================================
-   Épreuves spéciales : cases flamboyantes, visibles en avance
-   ========================================================= */
-
-.grille li.epreuve {
-  grid-column: span 2;
-}
-
-.grille li.epreuve::before {
-  display: none;
-}
-
-.casier--epreuve {
-  overflow: hidden;
-  aspect-ratio: 1.9 / 1;
-  clip-path: none;
-  border-radius: 6px;
-  text-align: left;
-  transform-origin: 50% 50%;
-  background:
-    linear-gradient(0deg, rgba(110, 10, 0, 0.9) 0, rgba(110, 10, 0, 0.3) 45%, rgba(0, 0, 0, 0.2) 100%),
-    var(--image-epreuve) 50% 14% / cover no-repeat,
-    #3a0d05;
-  box-shadow:
-    0 0 0 3px var(--or),
-    0 0 0 6px var(--rouge-sombre),
-    0 0 24px 6px rgba(255, 110, 20, 0.6);
-  animation: braise 1.8s ease-in-out infinite;
-}
-
-/* flammes en bas de la case */
-.casier--epreuve::after {
-  content: "";
-  position: absolute;
-  left: -5%;
-  right: -5%;
-  bottom: -8%;
-  height: 48%;
-  pointer-events: none;
-  opacity: 0.8;
-  filter: blur(1px);
-  transform-origin: 50% 100%;
-  animation: flammes 1.1s ease-in-out infinite alternate;
-  background:
-    radial-gradient(ellipse 18% 70% at 10% 100%, #ff5a00 0 55%, transparent 70%),
-    radial-gradient(ellipse 14% 90% at 26% 100%, #ffb000 0 50%, transparent 68%),
-    radial-gradient(ellipse 20% 75% at 44% 100%, #ff3b00 0 55%, transparent 70%),
-    radial-gradient(ellipse 15% 95% at 62% 100%, #ffc400 0 50%, transparent 68%),
-    radial-gradient(ellipse 19% 70% at 80% 100%, #ff5a00 0 55%, transparent 70%),
-    radial-gradient(ellipse 14% 85% at 95% 100%, #ffb000 0 50%, transparent 68%);
-}
-
-.epreuve-num {
-  position: absolute;
-  left: 0.9rem;
-  top: 0.35rem;
-  z-index: 1;
-  color: var(--or);
-  font-style: italic;
-  font-size: 3.2rem;
-  font-weight: 800;
-  line-height: 1;
-  text-shadow: 2px 2px 0 var(--rouge-sombre), 0 0 14px rgba(255, 140, 0, 0.9);
-}
-
-.epreuve-label {
-  position: absolute;
-  left: 0.9rem;
-  bottom: 0.7rem;
-  z-index: 1;
-  color: #fff;
-  font-style: italic;
-  font-size: 1.15rem;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-  text-transform: uppercase;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8), 2px 2px 0 var(--rouge-sombre);
-}
-
-.casier--epreuve:hover {
-  transform: scale(1.03) rotate(-1deg);
-}
-
-.casier--epreuve:focus-visible {
-  outline: 3px solid var(--or);
-  outline-offset: 6px;
-}
-
-.grille li.epreuve:has(> .casier:focus-visible) {
-  filter: drop-shadow(0 8px 6px rgba(0, 0, 0, 0.35));
-}
-
-@keyframes braise {
-  0%, 100% {
-    box-shadow: 0 0 0 3px var(--or), 0 0 0 6px var(--rouge-sombre), 0 0 22px 4px rgba(255, 110, 20, 0.55);
-  }
-  50% {
-    box-shadow: 0 0 0 3px var(--or), 0 0 0 6px var(--rouge-sombre), 0 0 36px 10px rgba(255, 170, 30, 0.85);
-  }
-}
-
-@keyframes flammes {
-  0%   { transform: scaleY(0.88) skewX(-2deg); }
-  100% { transform: scaleY(1.12) skewX(2deg); }
-}
-
 /* fiche d’une épreuve */
 .fiche--epreuve {
   box-shadow: 0 0 0 3px var(--or), 0 0 40px 8px rgba(255, 110, 20, 0.6);
@@ -521,54 +738,30 @@ body::before {
   color: #fff;
 }
 
-.fiche--epreuve .fiche-corps img {
-  object-position: 50% 20%;
-}
+.fiche--epreuve .fiche-corps img { object-position: 50% 20%; }
+.fiche--epreuve .fiche-corps h2 { color: var(--rouge-sombre); }
 
-.fiche--epreuve .fiche-corps h2 {
-  color: var(--rouge-sombre);
+/* ---------- Petits écrans ---------- */
+
+@media (max-width: 520px) {
+  .ligne { grid-template-columns: 2rem 40px minmax(0, 1fr) auto; gap: 0.6rem; }
+  .avatar--petit { width: 40px; height: 40px; font-size: 1.3rem; }
+  .avatar--grand { width: 72px; height: 72px; }
+  .participants li { width: 80px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .guirlande,
+  .casier,
+  .casier.secoue,
   .casier--epreuve,
-  .casier--epreuve::after {
+  .casier--epreuve::after,
+  .grille li:has(> .casier[data-etat="aujourdhui"]) {
     animation: none;
     transition: none;
   }
-}
 
-/* épreuve verrouillée : la case est prise dans la glace, les flammes sont éteintes */
-.casier--epreuve[data-etat="epreuve-verrouillee"] {
-  animation: none;
-  cursor: not-allowed;
-  filter: saturate(0.35) brightness(0.82);
-  box-shadow: 0 0 0 3px #8aa3b8, 0 0 0 6px #4b6379;
-}
-
-.casier--epreuve[data-etat="epreuve-verrouillee"]::after {
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 100%;
-  opacity: 1;
-  filter: none;
-  animation: none;
-  transform: none;
-  background: linear-gradient(160deg, rgba(220, 240, 255, 0.55), rgba(220, 240, 255, 0.12) 55%, rgba(220, 240, 255, 0.4));
-}
-
-.casier--epreuve[data-etat="epreuve-verrouillee"] .casier-cadenas {
-  left: auto;
-  right: 0.9rem;
-  top: 0.8rem;
-  bottom: auto;
-  width: 26px;
-  height: 26px;
-  margin-left: 0;
-  fill: #fff;
-  z-index: 2;
-}
-
-.casier--epreuve[data-etat="epreuve-verrouillee"]:hover {
-  transform: none;
+  .grille li:has(> .casier[data-etat="aujourdhui"]) {
+    filter: drop-shadow(0 0 10px rgba(255, 204, 77, 0.9)) drop-shadow(0 8px 6px rgba(0, 0, 0, 0.35));
+  }
 }

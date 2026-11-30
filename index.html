@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Calendrier de l’Avent sportif</title>
-  <meta name="description" content="Un calendrier de l’Avent sportif : une case par jour, ouverte à sa date.">
+  <title>Calendrier du Groupe Sport</title>
+  <meta name="description" content="Le calendrier de l’Avent du Groupe Sport : une case par jour, ouverte à sa date.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
@@ -21,7 +21,20 @@
   </header>
 
   <main>
+    <ul class="semaine" aria-hidden="true">
+      <li>lu</li><li>ma</li><li>me</li><li>je</li><li>ve</li><li>sa</li><li>di</li>
+    </ul>
     <ul id="grille" class="grille"></ul>
+
+    <section id="bloc-classement" class="bloc" aria-labelledby="titre-classement">
+      <h2 id="titre-classement">Classement par points</h2>
+      <ol id="classement" class="classement"></ol>
+    </section>
+
+    <section id="bloc-participants" class="bloc" aria-labelledby="titre-participants">
+      <h2 id="titre-participants">Les participants</h2>
+      <ul id="participants" class="participants"></ul>
+    </section>
   </main>
 
   <footer class="sol">

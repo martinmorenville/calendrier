@@ -3,13 +3,16 @@
 
   var MOIS_DECEMBRE = 11; // décembre pour l’objet Date (janvier = 0)
   var CLE_STOCKAGE = "avent-sport-" + CONFIG.annee;
+  var LISTE = typeof PARTICIPANTS !== "undefined" ? PARTICIPANTS : [];
 
   var grille = document.getElementById("grille");
   var fiche = document.getElementById("fiche");
   var statut = document.getElementById("statut");
+  var derniereCase = null;
 
   document.getElementById("titre").textContent = CONFIG.titre;
   document.getElementById("sous-titre").textContent = CONFIG.sousTitre;
+  document.getElementById("pied").textContent = CONFIG.piedDePage || "";
   document.title = CONFIG.titre;
 
   /* ---------- Date du jour ----------
@@ -106,10 +109,29 @@
     return restant === 1 ? "demain" : "dans " + restant + " jours";
   }
 
-  /* ---------- Affichage de la grille ---------- */
+  /* ---------- Calendrier : cases du mois précédent / suivant (grisées) ---------- */
+  function creerHorsMois(numero) {
+    var item = document.createElement("li");
+    item.className = "hors-mois";
+    item.setAttribute("aria-hidden", "true");
+    var chiffre = document.createElement("span");
+    chiffre.textContent = numero;
+    item.appendChild(chiffre);
+    return item;
+  }
+
   function afficher() {
     var vus = lireVus();
     grille.textContent = "";
+
+    // la semaine commence le lundi : décalage = nombre de cases vides avant le 1er
+    var decalage = (new Date(CONFIG.annee, MOIS_DECEMBRE, 1).getDay() + 6) % 7;
+    var finNovembre = new Date(CONFIG.annee, MOIS_DECEMBRE, 0).getDate();
+    var joursDuMois = new Date(CONFIG.annee, MOIS_DECEMBRE + 1, 0).getDate();
+
+    for (var k = decalage; k >= 1; k--) {
+      grille.appendChild(creerHorsMois(finNovembre - k + 1));
+    }
 
     for (var jour = 1; jour <= CONFIG.nbJours; jour++) {
       var etat = etatDe(jour, vus);
@@ -164,6 +186,14 @@
       grille.appendChild(item);
     }
 
+    // complète la dernière semaine avec les premiers jours du mois suivant
+    var reste = (7 - ((decalage + CONFIG.nbJours) % 7)) % 7;
+    for (var m = 1; m <= reste; m++) {
+      var n = CONFIG.nbJours + m;
+      if (n > joursDuMois) n -= joursDuMois;
+      grille.appendChild(creerHorsMois(n));
+    }
+
     afficherStatut();
   }
 
@@ -186,13 +216,117 @@
     statut.textContent = texte;
   }
 
+  /* ---------- Photos de profil (avec une pastille d’initiale si l’image manque) ---------- */
+  function creerAvatar(participant, classe) {
+    var conteneur = document.createElement("span");
+    conteneur.className = classe;
+    var initiale = String(participant.nom || "?").trim().charAt(0).toUpperCase();
+
+    function secours() {
+      conteneur.classList.add("avatar--vide");
+      conteneur.textContent = initiale;
+    }
+
+    if (participant.image) {
+      var img = document.createElement("img");
+      img.alt = "";
+      img.loading = "lazy";
+      img.decoding = "async";
+      img.addEventListener("error", function () {
+        img.remove();
+        secours();
+      });
+      img.src = participant.image;
+      conteneur.appendChild(img);
+    } else {
+      secours();
+    }
+    return conteneur;
+  }
+
+  /* ---------- Classement par points ---------- */
+  function afficherClassement() {
+    var bloc = document.getElementById("bloc-classement");
+    var liste = document.getElementById("classement");
+    liste.textContent = "";
+
+    if (!LISTE.length) {
+      bloc.hidden = true;
+      return;
+    }
+
+    var tries = LISTE.slice().sort(function (a, b) {
+      return (b.points || 0) - (a.points || 0) || String(a.nom).localeCompare(String(b.nom), "fr");
+    });
+    var maximum = Math.max(1, tries[0].points || 0);
+    var rang = 0;
+    var precedent = null;
+
+    tries.forEach(function (participant, index) {
+      var points = participant.points || 0;
+      if (points !== precedent) {
+        rang = index + 1;
+        precedent = points;
+      }
+
+      var ligne = document.createElement("li");
+      ligne.className = "ligne";
+      if (points > 0 && rang <= 3) ligne.dataset.podium = rang;
+      ligne.style.setProperty("--part", Math.round((points / maximum) * 100) + "%");
+
+      var badge = document.createElement("span");
+      badge.className = "rang";
+      badge.textContent = rang;
+
+      var nom = document.createElement("span");
+      nom.className = "nom";
+      nom.textContent = participant.nom;
+
+      var total = document.createElement("span");
+      total.className = "points";
+      var chiffre = document.createElement("strong");
+      chiffre.textContent = points;
+      total.appendChild(chiffre);
+      total.appendChild(document.createTextNode(" pts"));
+
+      ligne.appendChild(badge);
+      ligne.appendChild(creerAvatar(participant, "avatar avatar--petit"));
+      ligne.appendChild(nom);
+      ligne.appendChild(total);
+      liste.appendChild(ligne);
+    });
+  }
+
+  /* ---------- Liste des participants (en bas du site) ---------- */
+  function afficherParticipants() {
+    var bloc = document.getElementById("bloc-participants");
+    var liste = document.getElementById("participants");
+    liste.textContent = "";
+
+    if (!LISTE.length) {
+      bloc.hidden = true;
+      return;
+    }
+
+    LISTE.forEach(function (participant) {
+      var item = document.createElement("li");
+      var nom = document.createElement("span");
+      nom.className = "participant-nom";
+      nom.textContent = participant.nom;
+      item.appendChild(creerAvatar(participant, "avatar avatar--grand"));
+      item.appendChild(nom);
+      liste.appendChild(item);
+    });
+  }
+
   /* ---------- Fiche d’une case ---------- */
   function ouvrirFiche(jour) {
     var contenu = JOURS[jour] || {};
     var epreuve = estEpreuve(jour);
-    fiche.classList.toggle("fiche--epreuve", epreuve);
     var media = document.getElementById("fiche-media");
     var zoneLien = document.getElementById("fiche-lien");
+
+    fiche.classList.toggle("fiche--epreuve", epreuve);
 
     document.getElementById("fiche-jour").textContent = epreuve
       ? CONFIG.nomEpreuve + " · " + libelleDate(jour)
@@ -245,6 +379,7 @@
       return;
     }
 
+    derniereCase = jour;
     enregistrerVu(jour);
     ouvrirFiche(jour);
   });
@@ -253,7 +388,14 @@
     if (fiche.open) fiche.close();
   }
 
-  fiche.addEventListener("close", afficher);
+  fiche.addEventListener("close", function () {
+    afficher();
+    // le tableau est redessiné : on rend le focus à la case qu’on vient de fermer
+    if (derniereCase !== null) {
+      var bouton = grille.querySelector('.casier[data-jour="' + derniereCase + '"]');
+      if (bouton) bouton.focus({ preventScroll: true });
+    }
+  });
 
   document.getElementById("fiche-fermer").addEventListener("click", fermerFiche);
 
@@ -261,9 +403,6 @@
   fiche.addEventListener("click", function (evenement) {
     if (evenement.target === fiche) fermerFiche();
   });
-
-  /* ---------- Pied de page ---------- */
-  document.getElementById("pied").textContent = CONFIG.piedDePage || "";
 
   /* ---------- Neige ---------- */
   function lancerNeige() {
@@ -315,6 +454,7 @@
   }
 
   lancerNeige();
-
+  afficherClassement();
+  afficherParticipants();
   afficher();
 })();
