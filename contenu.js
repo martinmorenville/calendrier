@@ -15,7 +15,7 @@ const CONFIG = {
      Exemple : deverrouilles: [5]  ou  deverrouilles: [5, 12]
      Pour la reverrouiller, retire simplement son numéro de la liste.
      (Après modification, envoie le fichier sur GitHub : le site se met à jour en ~1 minute.) */
-  deverrouilles: [],
+  deverrouilles: [5],
 
   /* Épreuves spéciales : une case flamboyante tous les N jours, à partir d’un jour donné.
      Ici : le 5, puis le 12, le 19 et le 26 décembre (des samedis en 2026).
