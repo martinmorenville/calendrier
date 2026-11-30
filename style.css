@@ -363,6 +363,7 @@ body::before {
 .fiche-corps p {
   margin: 0;
   max-width: 60ch;
+  white-space: pre-line;
 }
 
 .fiche-corps img {
@@ -534,4 +535,40 @@ body::before {
     animation: none;
     transition: none;
   }
+}
+
+/* épreuve verrouillée : la case est prise dans la glace, les flammes sont éteintes */
+.casier--epreuve[data-etat="epreuve-verrouillee"] {
+  animation: none;
+  cursor: not-allowed;
+  filter: saturate(0.35) brightness(0.82);
+  box-shadow: 0 0 0 3px #8aa3b8, 0 0 0 6px #4b6379;
+}
+
+.casier--epreuve[data-etat="epreuve-verrouillee"]::after {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 100%;
+  opacity: 1;
+  filter: none;
+  animation: none;
+  transform: none;
+  background: linear-gradient(160deg, rgba(220, 240, 255, 0.55), rgba(220, 240, 255, 0.12) 55%, rgba(220, 240, 255, 0.4));
+}
+
+.casier--epreuve[data-etat="epreuve-verrouillee"] .casier-cadenas {
+  left: auto;
+  right: 0.9rem;
+  top: 0.8rem;
+  bottom: auto;
+  width: 26px;
+  height: 26px;
+  margin-left: 0;
+  fill: #fff;
+  z-index: 2;
+}
+
+.casier--epreuve[data-etat="epreuve-verrouillee"]:hover {
+  transform: none;
 }

@@ -7,53 +7,63 @@ const CONFIG = {
   annee: 2026,                        // l’année du calendrier
   nbJours: 30,                        // nombre de cases (de 1 à 31)
   titre: "Calendrier du Groupe Sport",
-  sousTitre: "30 jours, 30 cases. Chaque case s’ouvre à sa date, pas avant. Seules les épreuves de Tinmar se laissent voir en avance.",
+  sousTitre: "30 jours, 30 cases. Chaque case s’ouvre à sa date, pas avant. Les épreuves de Tinmar tombent chaque samedi.",
   piedDePage: "Joyeuses fêtes et bon sport !",   // message sur la neige, en bas
 
-  /* Épreuves spéciales : une case flamboyante tous les N jours (5, 10, 15…).
-     Elles sont toujours visibles, même avant leur date. Mets 0 pour les désactiver. */
+  /* DÉVERROUILLER UNE CASE EN AVANCE
+     Mets ici les numéros des jours à ouvrir tout de suite, pour tout le monde.
+     Exemple : deverrouilles: [5]  ou  deverrouilles: [5, 12]
+     Pour la reverrouiller, retire simplement son numéro de la liste.
+     (Après modification, envoie le fichier sur GitHub : le site se met à jour en ~1 minute.) */
+  deverrouilles: [],
+
+  /* Épreuves spéciales : une case flamboyante tous les N jours, à partir d’un jour donné.
+     Ici : le 5, puis le 12, le 19 et le 26 décembre (des samedis en 2026).
+     Elles sont verrouillées comme les autres cases, jusqu’à leur date ou jusqu’à ce que
+     tu les ajoutes à la liste ci-dessus. Mets epreuveTousLes à 0 pour les désactiver. */
   epreuveTousLes: 7,
+  epreuveDebut: 5,
   nomEpreuve: "Épreuve de Tinmar",
   imageEpreuve: "images/tinmar.jpg"   // image affichée en fond de ces cases
 };
 
 /* Pour chaque jour, tu peux renseigner :
    - titre  : le titre de la case
-   - texte  : le message / le défi du jour
+   - texte  : le message / le défi du jour (\n pour passer à la ligne)
    - image  : (facultatif) chemin d’une image, ex. "images/jour1.jpg"
    - lien   : (facultatif) une adresse web
    - lienTexte : (facultatif) le texte du bouton du lien
    Les cases sans contenu afficheront « Contenu à venir ». */
 
 const JOURS = {
-  1:  { titre: "L’échauffement",       texte: "Cinq minutes de mobilité, des chevilles aux épaules. Le mois commence en douceur." },
-  2:  { titre: "20 squats",            texte: "Vingt squats, dos droit, talons au sol. Chrono en main si tu veux te mesurer à toi-même." },
-  3:  { titre: "Le marathon",          texte: "Un marathon mesure 42,195 km. Cette distance a été fixée officiellement en 1921." },
-  4:  { titre: "La planche",           texte: "Tiens la planche 30 secondes. Gainage serré, regard vers le sol." },
-  5:  { titre: "Épreuve n°1",          texte: "Décris ici la première épreuve de Tinmar : les règles, le score à battre, la récompense…" },
-  6:  { titre: "Étirements",           texte: "Dix minutes d’étirements doux devant une série, ça compte aussi." },
-  7:  { titre: "Marche rapide",        texte: "30 minutes de marche rapide dehors, même sous la pluie." },
-  8:  { titre: "10 pompes",            texte: "Dix pompes, ou dix sur les genoux : l’important, c’est la série propre." },
-  9:  { titre: "Les JO modernes",      texte: "Les premiers Jeux olympiques modernes ont eu lieu à Athènes en 1896." },
-  10: { titre: "Épreuve n°2",          texte: "Décris ici la deuxième épreuve de Tinmar." },
-  11: { titre: "Hydratation",          texte: "Un grand verre d’eau avant l’effort, un autre après." },
-  12: { titre: "Esprit d’équipe",      texte: "Propose à quelqu’un une sortie sportive ce week-end." },
-  13: { titre: "Les fentes",           texte: "Douze fentes par jambe, lentement, genou stable." },
-  14: { titre: "Le Tour de France",    texte: "La première édition du Tour de France date de 1903." },
-  15: { titre: "Épreuve n°3",          texte: "Décris ici la troisième épreuve de Tinmar." },
-  16: { titre: "5 burpees",            texte: "Cinq burpees. Oui, déjà." },
-  17: { titre: "Les escaliers",        texte: "Prends les escaliers toute la journée, sans exception." },
-  18: { titre: "Le rugby",             texte: "Au rugby, un essai vaut 5 points, plus 2 si la transformation passe." },
-  19: { titre: "Footing tranquille",   texte: "20 minutes de course à un rythme où tu peux encore parler." },
-  20: { titre: "Épreuve n°4",          texte: "Décris ici la quatrième épreuve de Tinmar." },
-  21: { titre: "Jour le plus court",   texte: "C’est le solstice d’hiver : profite de la lumière pour une sortie dehors." },
-  22: { titre: "Le défi des 100",      texte: "Cent répétitions de ton exercice préféré, réparties dans la journée." },
-  23: { titre: "Le basket",            texte: "Le basket a été inventé en 1891 par James Naismith, avec des paniers à pêches comme cibles." },
-  24: { titre: "Veille de Noël",       texte: "Une petite sortie dehors avant le réveillon : tu mériteras le repas." },
-  25: { titre: "Épreuve n°5",          texte: "Décris ici l’épreuve de Noël de Tinmar." },
-  26: { titre: "Corde à sauter",       texte: "Une minute de corde à sauter, sans corde si tu n’en as pas." },
-  27: { titre: "Récupération",         texte: "Le repos fait partie de l’entraînement : vise une vraie nuit complète." },
-  28: { titre: "Gainage latéral",      texte: "Vingt secondes de gainage sur chaque côté, bassin bien haut." },
-  29: { titre: "Le bilan",             texte: "Quel a été ton meilleur moment sportif cette année ? Note-le quelque part." },
-  30: { titre: "Épreuve finale",       texte: "Décris ici la grande épreuve finale de Tinmar." }
+  1:  { titre: "L’échauffement",     texte: "Cinq minutes pour réveiller le corps : rotations des chevilles, des hanches et des épaules, puis 20 montées de genoux. À ton rythme." },
+  2:  { titre: "Les squats",         texte: "Débutant : 10 squats, avec une chaise derrière toi si besoin.\nIntermédiaire : 20 squats, en descendant lentement." },
+  3:  { titre: "Marche active",      texte: "Débutant : 20 minutes de marche à bon rythme.\nIntermédiaire : 30 minutes, avec 5 accélérations d’une minute." },
+  4:  { titre: "La planche",         texte: "Débutant : planche sur les genoux, 20 secondes.\nIntermédiaire : planche complète, 40 secondes." },
+  5:  { titre: "Épreuve n°1",        texte: "Décris ici la première épreuve de Tinmar : les règles, le score à battre, la récompense…" },
+  6:  { titre: "Jour de récup",      texte: "Dix minutes d’étirements doux (jambes, dos, épaules). Respire lentement, ne force rien." },
+  7:  { titre: "Les pompes",         texte: "Débutant : 8 pompes contre un mur ou un meuble solide.\nIntermédiaire : 12 pompes au sol, ou moins si la forme passe avant le nombre." },
+  8:  { titre: "Les fentes",         texte: "Débutant : 8 fentes par jambe, avec un appui à portée de main.\nIntermédiaire : 12 fentes par jambe, lentement." },
+  9:  { titre: "Sauts sans corde",   texte: "Débutant : 1 minute de petits sauts sur place, comme si tu avais une corde.\nIntermédiaire : 3 séries de 45 secondes, avec 30 secondes de pause." },
+  10: { titre: "Les escaliers",      texte: "Prends les escaliers toute la journée.\nIntermédiaire : monte-les 3 fois d’affilée, à bon rythme. Pas d’escalier ? 30 montées de genoux." },
+  11: { titre: "Le pont fessier",    texte: "Allongé sur le dos, pieds au sol.\nDébutant : 10 ponts.\nIntermédiaire : 15 ponts, avec 2 secondes de pause en haut." },
+  12: { titre: "Épreuve n°2",        texte: "Décris ici la deuxième épreuve de Tinmar." },
+  13: { titre: "Souplesse",          texte: "Bois régulièrement dans la journée et fais 5 minutes de mobilité des hanches et du dos." },
+  14: { titre: "Les burpees",        texte: "Débutant : 5 burpees, sans saut ni pompe.\nIntermédiaire : 8 burpees complets." },
+  15: { titre: "Sortie footing",     texte: "Débutant : 5 fois (1 minute de course, 2 minutes de marche).\nIntermédiaire : 20 minutes de footing à un rythme où tu peux encore parler." },
+  16: { titre: "L’équilibre",        texte: "Débutant : 20 secondes sur une jambe, un appui proche.\nIntermédiaire : 30 secondes sur chaque jambe, yeux fermés." },
+  17: { titre: "Mountain climbers",  texte: "Débutant : 3 fois 20 secondes, à rythme lent.\nIntermédiaire : 3 fois 30 secondes, à bon rythme." },
+  18: { titre: "Esprit d’équipe",    texte: "Propose à quelqu’un du groupe une sortie ou un défi ce week-end. Même 15 minutes de marche à deux, ça compte." },
+  19: { titre: "Épreuve n°3",        texte: "Décris ici la troisième épreuve de Tinmar." },
+  20: { titre: "Journée off",        texte: "Marche tranquille de 15 minutes, puis étirements du bas du dos et des jambes." },
+  21: { titre: "Gainage latéral",    texte: "Débutant : 15 secondes de chaque côté, genou au sol.\nIntermédiaire : 30 secondes de chaque côté." },
+  22: { titre: "La chaise",          texte: "Dos contre un mur, cuisses fléchies.\nDébutant : 20 secondes, à mi-hauteur.\nIntermédiaire : 45 secondes, cuisses à l’horizontale." },
+  23: { titre: "Le dos solide",      texte: "Allongé sur le ventre, relève le buste et les bras.\nDébutant : 8 répétitions.\nIntermédiaire : 12 répétitions, avec 2 secondes de pause en haut." },
+  24: { titre: "Veille de Noël",     texte: "Petite sortie avant le réveillon : 20 minutes de marche, ou 10 minutes de mouvements doux si tu es pris par les préparatifs." },
+  25: { titre: "Jour de Noël",       texte: "Rien d’obligatoire : une balade après le repas ou 10 minutes de mobilité, si l’envie est là." },
+  26: { titre: "Épreuve n°4",        texte: "Décris ici la quatrième épreuve de Tinmar." },
+  27: { titre: "Récupération",       texte: "Une vraie nuit complète, des étirements légers et un grand verre d’eau. Le repos fait partie de l’entraînement." },
+  28: { titre: "Le circuit",         texte: "Enchaîne 10 squats, 5 pompes (sur les genoux si besoin) et 20 secondes de planche.\nDébutant : 1 tour.\nIntermédiaire : 3 tours." },
+  29: { titre: "Le bilan",           texte: "Refais l’exercice du mois qui t’a le plus plu : as-tu progressé ? Note ton résultat quelque part." },
+  30: { titre: "Le défi des 100",    texte: "Cent répétitions d’un exercice de ton choix (squats, fentes, montées de genoux…), réparties dans la journée. Débutant : 50 suffisent." }
 };

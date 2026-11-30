@@ -34,12 +34,23 @@
   }
 
   function estEpreuve(jour) {
-    return CONFIG.epreuveTousLes > 0 && jour % CONFIG.epreuveTousLes === 0;
+    var pas = CONFIG.epreuveTousLes;
+    if (!(pas > 0)) return false;
+    var debut = CONFIG.epreuveDebut || pas;
+    return jour >= debut && (jour - debut) % pas === 0;
   }
 
   function joursAvantOuverture(jour) {
     var diff = dateOuverture(jour) - debutDeJournee(maintenant());
     return Math.round(diff / 86400000);
+  }
+
+  // Une case est verrouillée tant que sa date n’est pas arrivée,
+  // sauf si son numéro figure dans CONFIG.deverrouilles.
+  function estVerrouille(jour) {
+    var libres = CONFIG.deverrouilles || [];
+    if (libres.indexOf(jour) !== -1) return false;
+    return joursAvantOuverture(jour) > 0;
   }
 
   /* ---------- Cases déjà ouvertes (mémorisées dans le navigateur) ---------- */
@@ -63,9 +74,10 @@
 
   /* ---------- État d’une case ---------- */
   function etatDe(jour, vus) {
-    if (estEpreuve(jour)) return "epreuve"; // toujours visible, même en avance
     var restant = joursAvantOuverture(jour);
-    if (restant > 0) return "verrouille";
+    var verrouille = estVerrouille(jour);
+    if (estEpreuve(jour)) return verrouille ? "epreuve-verrouillee" : "epreuve";
+    if (verrouille) return "verrouille";
     if (vus.indexOf(jour) !== -1) return "ouvert";
     return restant === 0 ? "aujourdhui" : "disponible";
   }
@@ -101,7 +113,7 @@
 
     for (var jour = 1; jour <= CONFIG.nbJours; jour++) {
       var etat = etatDe(jour, vus);
-      var epreuve = etat === "epreuve";
+      var epreuve = estEpreuve(jour);
       var item = document.createElement("li");
       var bouton = document.createElement("button");
 
@@ -123,10 +135,20 @@
         etiquette.className = "epreuve-label";
         etiquette.textContent = CONFIG.nomEpreuve;
         bouton.appendChild(etiquette);
-        bouton.setAttribute(
-          "aria-label",
-          CONFIG.nomEpreuve + " du " + libelleDate(jour) + ", visible dès maintenant"
-        );
+        if (etat === "epreuve-verrouillee") {
+          bouton.setAttribute("aria-disabled", "true");
+          bouton.setAttribute(
+            "aria-label",
+            CONFIG.nomEpreuve + " du " + libelleDate(jour) + ", verrouillée, ouverture " +
+              phraseDelai(joursAvantOuverture(jour))
+          );
+          bouton.appendChild(creerCadenas());
+        } else {
+          bouton.setAttribute(
+            "aria-label",
+            "Ouvrir " + CONFIG.nomEpreuve + " du " + libelleDate(jour)
+          );
+        }
       } else if (etat === "verrouille") {
         bouton.setAttribute("aria-disabled", "true");
         bouton.setAttribute(
@@ -218,7 +240,7 @@
     var jour = parseInt(bouton.dataset.jour, 10);
 
     // Contrôle refait au moment du clic, pas seulement à l’affichage
-    if (!estEpreuve(jour) && joursAvantOuverture(jour) > 0) {
+    if (estVerrouille(jour)) {
       refuserOuverture(bouton, jour);
       return;
     }
