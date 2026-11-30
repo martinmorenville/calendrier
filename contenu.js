@@ -15,7 +15,7 @@ const CONFIG = {
      Exemple : deverrouilles: [5]  ou  deverrouilles: [5, 12]
      Pour la reverrouiller, retire simplement son numéro de la liste.
      (Après modification, envoie le fichier sur GitHub : le site se met à jour en ~1 minute.) */
-  deverrouilles: [],
+  deverrouilles: [25],
 
   /* Épreuves spéciales : une case flamboyante tous les N jours, à partir d’un jour donné.
      Ici : le 5, puis le 12, le 19 et le 26 décembre (des samedis en 2026).
@@ -65,5 +65,7 @@ const JOURS = {
   27: { titre: "Récupération",       texte: "Une vraie nuit complète, des étirements légers et un grand verre d’eau. Le repos fait partie de l’entraînement." },
   28: { titre: "Le circuit",         texte: "Enchaîne 10 squats, 5 pompes (sur les genoux si besoin) et 20 secondes de planche.\nDébutant : 1 tour.\nIntermédiaire : 3 tours." },
   29: { titre: "Le bilan",           texte: "Refais l’exercice du mois qui t’a le plus plu : as-tu progressé ? Note ton résultat quelque part." },
-  30: { titre: "Le défi des 100",    texte: "Cent répétitions d’un exercice de ton choix (squats, fentes, montées de genoux…), réparties dans la journée. Débutant : 50 suffisent." }
+  30: { titre: "Le défi des 100",    texte: "Cent répétitions d’un exercice de ton choix (squats, fentes, montées de genoux…), réparties dans la journée. Débutant : 50 suffisent." },
+  31: { titre: "Le bilan",           texte: "Refais l’exercice du mois qui t’a le plus plu : as-tu progressé ? Note ton résultat quelque part." }
+
 };
