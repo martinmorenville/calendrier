@@ -39,15 +39,15 @@ const CONFIG = {
    ========================================================= */
 
 const PARTICIPANTS = [
-  { nom: "Matthys", points: 0, image: "images/participant1.png" },
-  { nom: "Lilian", points: 0,  image: "images/participant2.png" },
-  { nom: "Naël", points: 0,  image: "images/participant3.png" },
-  { nom: "Mathias", points: 0,  image: "images/participant4.png" },
-  { nom: "Ny-Harena", points: 0,  image: "images/participant5.png" },
+  { nom: "Matthys", points: 5, image: "images/participant1.png" },
+  { nom: "Lilian", points: 5,  image: "images/participant2.png" },
+  { nom: "Naël", points: 5,  image: "images/participant3.png" },
+  { nom: "Mathias", points: 5,  image: "images/participant4.png" },
+  { nom: "Ny-Harena", points: 5,  image: "images/participant5.png" },
   { nom: "Edgar", points: 0,  image: "images/participant7.png" },
-  { nom: "Mattéo", points: 0,  image: "images/participant8.png" },
-  { nom: "Martin", points: 0,  image: "images/participant6.png" },
-  { nom: "Zakari", points: 0,  image: "images/participant9.png" }
+  { nom: "Mattéo", points: 5,  image: "images/participant8.png" },
+  { nom: "Martin", points: 5,  image: "images/participant6.png" },
+  { nom: "Zakari", points: 5,  image: "images/participant9.png" }
 ];
 
 /* =========================================================
