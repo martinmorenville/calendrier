@@ -319,6 +319,131 @@
     });
   }
 
+  /* ---------- Vidéos YouTube des participants ---------- */
+  function trouverParticipant(nom) {
+    var cle = String(nom || "").trim().toLowerCase();
+    for (var i = 0; i < LISTE.length; i++) {
+      if (String(LISTE[i].nom).trim().toLowerCase() === cle) return LISTE[i];
+    }
+    return null;
+  }
+
+  // "90", "90s", "1m30s", "1h2m3s" -> nombre de secondes
+  function lireDebut(valeur) {
+    if (!valeur) return 0;
+    if (/^\d+$/.test(valeur)) return parseInt(valeur, 10);
+    var m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/.exec(valeur);
+    if (!m) return 0;
+    return (parseInt(m[1] || 0, 10) * 3600) + (parseInt(m[2] || 0, 10) * 60) + parseInt(m[3] || 0, 10);
+  }
+
+  // Reconnaît youtu.be/…, youtube.com/watch?v=…, /shorts/…, /embed/…, /live/…
+  function infoYoutube(lien) {
+    try {
+      var u = new URL(lien);
+      var hote = u.hostname.replace(/^(www|m)\./, "");
+      var id = null;
+      if (hote === "youtu.be") {
+        id = u.pathname.slice(1).split("/")[0];
+      } else if (hote === "youtube.com" || hote === "youtube-nocookie.com") {
+        if (u.pathname === "/watch") {
+          id = u.searchParams.get("v");
+        } else {
+          var m = u.pathname.match(/^\/(?:shorts|embed|live|v)\/([^/?]+)/);
+          if (m) id = m[1];
+        }
+      }
+      if (id && /^[A-Za-z0-9_-]{11}$/.test(id)) {
+        return { id: id, debut: lireDebut(u.searchParams.get("t") || u.searchParams.get("start")) };
+      }
+    } catch (e) { /* lien invalide */ }
+    return null;
+  }
+
+  function creerVideo(entree) {
+    var donnees = typeof entree === "string" ? { lien: entree } : (entree || {});
+    var lien = String(donnees.lien || "");
+    var info = infoYoutube(lien);
+    var figure = document.createElement("figure");
+    figure.className = "video";
+
+    if (donnees.nom) {
+      var legende = document.createElement("figcaption");
+      legende.className = "video-legende";
+      legende.appendChild(
+        creerAvatar(trouverParticipant(donnees.nom) || { nom: donnees.nom }, "avatar avatar--mini")
+      );
+      var auteur = document.createElement("span");
+      auteur.textContent = donnees.nom;
+      legende.appendChild(auteur);
+      figure.appendChild(legende);
+    }
+
+    // lien qui n’est pas une vidéo YouTube reconnue : simple lien (seulement http/https)
+    if (!info) {
+      if (!/^https?:\/\//i.test(lien)) return null;
+      var simple = document.createElement("a");
+      simple.className = "video-lien";
+      simple.href = lien;
+      simple.target = "_blank";
+      simple.rel = "noopener noreferrer";
+      simple.textContent = "Voir la vidéo";
+      figure.appendChild(simple);
+      return figure;
+    }
+
+    var cadre = document.createElement("div");
+    cadre.className = "video-cadre";
+
+    // la vignette ne charge YouTube qu’au clic (page plus légère, moins de pistage)
+    var lecteur = document.createElement("button");
+    lecteur.type = "button";
+    lecteur.className = "video-lecteur";
+    lecteur.style.backgroundImage = 'url("https://i.ytimg.com/vi/' + info.id + '/hqdefault.jpg")';
+    lecteur.setAttribute(
+      "aria-label",
+      "Lire la vidéo" + (donnees.nom ? " de " + donnees.nom : "")
+    );
+    lecteur.addEventListener("click", function () {
+      var iframe = document.createElement("iframe");
+      iframe.src = "https://www.youtube-nocookie.com/embed/" + info.id +
+        "?autoplay=1&rel=0" + (info.debut ? "&start=" + info.debut : "");
+      iframe.title = "Vidéo" + (donnees.nom ? " de " + donnees.nom : "");
+      iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+      iframe.allowFullscreen = true;
+      iframe.referrerPolicy = "strict-origin-when-cross-origin";
+      cadre.textContent = "";
+      cadre.appendChild(iframe);
+      iframe.focus();
+    });
+    cadre.appendChild(lecteur);
+    figure.appendChild(cadre);
+
+    var ouvrir = document.createElement("a");
+    ouvrir.className = "video-lien";
+    ouvrir.href = "https://www.youtube.com/watch?v=" + info.id + (info.debut ? "&t=" + info.debut + "s" : "");
+    ouvrir.target = "_blank";
+    ouvrir.rel = "noopener noreferrer";
+    ouvrir.textContent = "Ouvrir sur YouTube";
+    figure.appendChild(ouvrir);
+
+    return figure;
+  }
+
+  function afficherVideos(contenu) {
+    var zone = document.getElementById("fiche-videos");
+    zone.textContent = "";
+
+    var figures = (contenu.videos || []).map(creerVideo).filter(Boolean);
+    zone.hidden = figures.length === 0;
+    if (!figures.length) return;
+
+    var titre = document.createElement("h3");
+    titre.textContent = figures.length > 1 ? "Les vidéos" : "La vidéo";
+    zone.appendChild(titre);
+    figures.forEach(function (figure) { zone.appendChild(figure); });
+  }
+
   /* ---------- Fiche d’une case ---------- */
   function ouvrirFiche(jour) {
     var contenu = JOURS[jour] || {};
@@ -355,6 +480,8 @@
       zoneLien.appendChild(a);
     }
 
+    afficherVideos(contenu);
+
     fiche.showModal();
   }
 
@@ -389,6 +516,7 @@
   }
 
   fiche.addEventListener("close", function () {
+    document.getElementById("fiche-videos").textContent = ""; // arrête une vidéo en cours
     afficher();
     // le tableau est redessiné : on rend le focus à la case qu’on vient de fermer
     if (derniereCase !== null) {

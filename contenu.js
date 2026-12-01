@@ -58,6 +58,15 @@ const PARTICIPANTS = [
    - image  : (facultatif) chemin d’une image, ex. "images/jour1.jpg"
    - lien   : (facultatif) une adresse web
    - lienTexte : (facultatif) le texte du bouton du lien
+   - videos : (facultatif) les vidéos YouTube des participants, affichées sous le texte
+              quand la case est ouverte. Exemple :
+                videos: [
+                  { nom: "Matthys", lien: "https://www.youtube.com/watch?v=XXXXXXXXXXX" },
+                  { nom: "Lilian",  lien: "https://youtu.be/XXXXXXXXXXX?t=90" }
+                ]
+              Les liens watch?v=, youtu.be, shorts et embed marchent. Le début (t=90 ou t=1m30s)
+              est pris en compte. Si « nom » est celui d’un participant de la liste plus haut,
+              sa photo de profil s’affiche à côté.
    Les cases sans contenu afficheront « Contenu à venir ».
    ========================================================= */
 
@@ -71,7 +80,11 @@ const JOURS = {
                "Chevalier servant avec va et vient (2x60 sec)\n" +
                "Pince debout (60 sec)\n" +
                "Étirement des bras en allant chercher le plus haut possible (60 sec)\n\n" +
-               "Rechercher sur Google si vous ne connaissez pas l’exo" },
+               "Rechercher sur Google si vous ne connaissez pas l’exo",
+          videos: [
+                  { nom: "Martin", lien: "https://youtu.be/wIId9kDVUhA" },
+                  { nom: "Lilian", lien: "https://www.youtube.com/watch?v=2FlFZMjuh-M" }
+                ] },
    2:  { titre: "Encore dé pompes !",         
         texte: "Bien le bonjour mes petits lutins musclés ! Aujourd'hui je vous propose un petit jeu, ça vous tente ? Les règles sont simples, vous devez lancer 5 fois ce dé à 6 faces et effectuez le résultat en pompes, que la chance soit avec vous !\n\n" +
                "(Pour toutes plaintes concernant votre résultat veuillez les présenter au SAV)" },
