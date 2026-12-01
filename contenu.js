@@ -72,7 +72,9 @@ const JOURS = {
                "Pince debout (60 sec)\n" +
                "Étirement des bras en allant chercher le plus haut possible (60 sec)\n\n" +
                "Rechercher sur Google si vous ne connaissez pas l’exo" },
-  2:  { titre: "Les squats",         texte: "Débutant : 10 squats, avec une chaise derrière toi si besoin.\nIntermédiaire : 20 squats, en descendant lentement." },
+   2:  { titre: "Encore dé pompes !",         
+        texte: "Bien le bonjour mes petits lutins musclés ! Aujourd'hui je vous propose un petit jeu, ça vous tente ? Les règles sont simples, vous devez lancer 5 fois ce dé à 6 faces et effectuez le résultat en pompes, que la chance soit avec vous !\n\n" +
+               "(Pour toutes plaintes concernant votre résultat veuillez les présenter au SAV)" },
   3:  { titre: "Marche active",      texte: "Débutant : 20 minutes de marche à bon rythme.\nIntermédiaire : 30 minutes, avec 5 accélérations d’une minute." },
   4:  { titre: "La planche",         texte: "Débutant : planche sur les genoux, 20 secondes.\nIntermédiaire : planche complète, 40 secondes." },
   5:  { titre: "Les pompes",         texte: "Débutant : 8 pompes contre un mur ou un meuble solide.\nIntermédiaire : 12 pompes au sol, ou moins si la forme passe avant le nombre." },

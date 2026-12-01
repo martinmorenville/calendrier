@@ -1,2 +1,2 @@
 # calendrier
-Calendrier de l'avant du groupe sport
+Calendrier de l'avent du groupe sport
