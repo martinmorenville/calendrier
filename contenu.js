@@ -125,9 +125,9 @@ const JOURS = {
         texte: "Bien le bonjour mes petits lutins musclés ! Aujourd'hui je vous propose un petit jeu, ça vous tente ? Les règles sont simples, vous devez lancer 6 fois ce dé à 6 faces et effectuez le résultat en pompes, que la chance soit avec vous !\n\n" +
                "(Pour toutes plaintes concernant votre résultat veuillez les présenter au [SAV](https://www.youtube.com/watch?v=6y9OCEs-9Bo))",
         de: { lancers: 6, probas: [5, 6, 7, 13, 14, 15], unite: "pompes", uniteSingulier: "pompe" } },
-  3:  { titre: "Pile ou face",
-        texte: "Tu pars avec 15 squats. Choisis Pile ou Face : si tu as tort, ton nombre double, et tu rejoues jusqu’à ce que tu aies juste !\n\n" +
-               "Le nombre affiché quand tu gagnes, c’est le nombre de squats à faire.",
+  3:  { titre: "Face aux squats !",
+        texte: "On m'a dit que vous aviez aimé la case d'hier, eh bien c'est reparti ! Tu pars avec 10 squats. Choisis Pile ou Face : si tu as tort, ton nombre double, et tu rejoues jusqu’à ce que tu aies juste !\n\n" +
+               "Le nombre affiché quand tu gagnes, c’est le nombre de squats à faire. (on triche pas Mathias)",
         piece: { base: 10, probas: [1, 1], unite: "squats", uniteSingulier: "squat" } },
   4:  { titre: "La planche",         texte: "Débutant : planche sur les genoux, 20 secondes.\nIntermédiaire : planche complète, 40 secondes." },
   5:  { titre: "Les pompes",         texte: "Débutant : 8 pompes contre un mur ou un meuble solide.\nIntermédiaire : 12 pompes au sol, ou moins si la forme passe avant le nombre." },
