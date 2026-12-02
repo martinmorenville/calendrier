@@ -363,20 +363,23 @@
     return CLE_STOCKAGE + "-de-" + jour;
   }
 
-  function lireLancers(jour) {
+  function lireListe(cle) {
     try {
-      var valeurs = JSON.parse(localStorage.getItem(cleDe(jour)));
+      var valeurs = JSON.parse(localStorage.getItem(cle));
       return Array.isArray(valeurs) ? valeurs : [];
     } catch (e) {
       return [];
     }
   }
 
-  function ecrireLancers(jour, valeurs) {
+  function ecrireListe(cle, valeurs) {
     try {
-      localStorage.setItem(cleDe(jour), JSON.stringify(valeurs));
+      localStorage.setItem(cle, JSON.stringify(valeurs));
     } catch (e) { /* stockage indisponible : le lancer reste valable tant que la fenêtre est ouverte */ }
   }
+
+  function lireLancers(jour) { return lireListe(cleDe(jour)); }
+  function ecrireLancers(jour, valeurs) { ecrireListe(cleDe(jour), valeurs); }
 
   function dessinerFace(element, valeur, nbFaces) {
     element.textContent = "";
@@ -526,6 +529,188 @@
         ecrireLancers(jour, lancers);
         annonce.textContent = "";
         dessinerFace(face, faceAffichee(), nbFaces);
+        mettreAJour();
+      });
+      zone.appendChild(remise);
+    }
+  }
+
+  /* ---------- Pile ou face « double ou rien » dans une case ----------
+     Règle : on part d’un nombre de base. Le joueur parie Pile ou Face ; s’il se trompe, le nombre
+     double (ou est multiplié par « facteur »), et il rejoue jusqu’à ce qu’il ait juste.
+     Réglé dans contenu.js (champ « piece » d’un jour) : base, facteur, probas [pile, face]. */
+  var NOMS_PIECE = ["Pile", "Face"];
+
+  function afficherPiece(jour, contenu) {
+    var zone = document.getElementById("fiche-piece");
+    zone.textContent = "";
+    var config = contenu.piece;
+    zone.hidden = !config;
+    if (!config) return;
+
+    // poids [pile, face] du tirage : une pièce a toujours 2 faces
+    var brut = (Array.isArray(config.probas) ? config.probas : [1, 1]).slice(0, 2);
+    while (brut.length < 2) brut.push(0);
+    var poids = poidsDuDe({ probas: brut });
+
+    var base = Number(config.base);
+    if (!(base > 0)) base = 1;
+    var facteur = Number(config.facteur);
+    if (!(facteur > 1)) facteur = 2;
+    var sansAnimation = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var cle = CLE_STOCKAGE + "-piece-" + jour;
+    var enCours = false;
+
+    // « squats », ou « squat » pour 1 si uniteSingulier est renseigné
+    function quantite(nombre) {
+      var mot = nombre === 1 && config.uniteSingulier ? config.uniteSingulier : config.unite;
+      return nombre.toLocaleString("fr-FR") + (mot ? " " + mot : "");
+    }
+
+    // essais déjà joués : [pari, résultat] avec 1 = pile, 2 = face (gardés dans le navigateur)
+    var essais = [];
+    lireListe(cle).some(function (e) {
+      var valide = Array.isArray(e) && e.length === 2 &&
+        (e[0] === 1 || e[0] === 2) && (e[1] === 1 || e[1] === 2);
+      if (!valide) return false;
+      essais.push(e);
+      return e[0] === e[1]; // la partie s’arrête au premier pari juste
+    });
+
+    function gagne() {
+      var dernier = essais[essais.length - 1];
+      return !!dernier && dernier[0] === dernier[1];
+    }
+
+    function enjeu() {
+      var erreurs = essais.filter(function (e) { return e[0] !== e[1]; }).length;
+      return Math.round(base * Math.pow(facteur, erreurs));
+    }
+
+    var piece = document.createElement("div");
+    piece.className = "piece";
+    piece.setAttribute("role", "img");
+
+    var montant = document.createElement("p");
+    montant.className = "piece-enjeu";
+
+    var question = document.createElement("p");
+    question.className = "piece-question";
+    question.textContent = "Pile ou face ?";
+
+    var choix = document.createElement("div");
+    choix.className = "piece-choix";
+    choix.setAttribute("role", "group");
+    choix.setAttribute("aria-label", "Pile ou face ?");
+    var boutons = NOMS_PIECE.map(function (nom, index) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "de-bouton";
+      b.textContent = nom;
+      b.addEventListener("click", function () { jouer(index + 1); });
+      choix.appendChild(b);
+      return b;
+    });
+
+    var annonce = document.createElement("p");
+    annonce.className = "de-annonce";
+    annonce.setAttribute("role", "status");
+
+    var historique = document.createElement("ol");
+    historique.className = "de-historique";
+
+    function dessinerPiece(numero) {
+      piece.textContent = numero ? NOMS_PIECE[numero - 1] : "?";
+      piece.setAttribute("aria-label", numero ? "Pièce : " + NOMS_PIECE[numero - 1] : "Pièce");
+    }
+
+    function mettreAJour() {
+      historique.textContent = "";
+      essais.forEach(function (e, index) {
+        var ligne = document.createElement("li");
+        ligne.appendChild(document.createTextNode("Essai " + (index + 1) + " : tu as dit "));
+        var pari = document.createElement("strong");
+        pari.textContent = NOMS_PIECE[e[0] - 1];
+        ligne.appendChild(pari);
+        ligne.appendChild(document.createTextNode(", c’était "));
+        var tirage = document.createElement("strong");
+        tirage.textContent = NOMS_PIECE[e[1] - 1];
+        ligne.appendChild(tirage);
+        ligne.appendChild(document.createTextNode(e[0] === e[1] ? " : gagné !" : " : raté"));
+        historique.appendChild(ligne);
+      });
+
+      var termine = gagne();
+      montant.textContent = (termine ? "À faire : " : "En jeu : ") + quantite(enjeu());
+      montant.classList.toggle("piece-enjeu--final", termine);
+      question.hidden = termine;
+      choix.hidden = termine;
+      boutons.forEach(function (b) { b.disabled = enCours; });
+    }
+
+    function jouer(pari) {
+      if (enCours || gagne()) return;
+
+      var resultat = tirerFace(poids); // 1 = pile, 2 = face
+      essais.push([pari, resultat]);
+      ecrireListe(cle, essais); // enregistré tout de suite : fermer la fenêtre n’annule pas l’essai
+      enCours = true;
+      boutons.forEach(function (b) { b.disabled = true; });
+      annonce.textContent = "La pièce tourne…";
+
+      function fin() {
+        enCours = false;
+        dessinerPiece(resultat);
+        var nom = NOMS_PIECE[resultat - 1];
+        if (pari === resultat) {
+          annonce.textContent = "Gagné ! C’était " + nom + ". Tu fais " + quantite(enjeu()) + " !";
+        } else {
+          annonce.textContent = "Raté, c’était " + nom + ". " +
+            (facteur === 2 ? "Ça double" : "Ça fait ×" + facteur) + " : " + quantite(enjeu()) + ".";
+        }
+        mettreAJour();
+      }
+
+      if (sansAnimation) {
+        fin();
+        return;
+      }
+
+      piece.classList.add("piece--lance");
+      var images = 0;
+      var minuteur = setInterval(function () {
+        images++;
+        dessinerPiece(1 + (images % 2)); // pile / face en alternance pendant que la pièce tourne
+        if (images >= 8) {
+          clearInterval(minuteur);
+          piece.classList.remove("piece--lance");
+          fin();
+        }
+      }, 90);
+    }
+
+    dessinerPiece(essais.length ? essais[essais.length - 1][1] : null);
+    mettreAJour();
+
+    zone.appendChild(piece);
+    zone.appendChild(montant);
+    zone.appendChild(question);
+    zone.appendChild(choix);
+    zone.appendChild(annonce);
+    zone.appendChild(historique);
+
+    // en mode test (?test=…), un lien permet de recommencer la partie
+    if (modeTest) {
+      var remise = document.createElement("button");
+      remise.type = "button";
+      remise.className = "de-reset";
+      remise.textContent = "Remettre la pièce à zéro (mode test)";
+      remise.addEventListener("click", function () {
+        if (enCours) return;
+        essais.length = 0;
+        ecrireListe(cle, essais);
+        annonce.textContent = "";
+        dessinerPiece(null);
         mettreAJour();
       });
       zone.appendChild(remise);
@@ -724,6 +909,7 @@
     }
 
     afficherDe(jour, contenu);
+    afficherPiece(jour, contenu);
     afficherVideos(contenu);
 
     fiche.showModal();

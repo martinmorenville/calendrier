@@ -15,7 +15,7 @@ const CONFIG = {
      Exemple : deverrouilles: [6]  ou  deverrouilles: [6, 13]
      Pour la reverrouiller, retire simplement son numéro de la liste.
      (Après modification, envoie le fichier sur GitHub : le site se met à jour en ~1 minute.) */
-  deverrouilles: [],
+  deverrouilles: [3],
 
   /* Épreuves spéciales : une case flamboyante tous les N jours, à partir d’un jour donné.
      Ici : le 6, puis le 13, le 20 et le 27 décembre (des dimanches en 2026, donc en bout de ligne).
@@ -81,6 +81,19 @@ const PARTICIPANTS = [
               · unite   : (facultatif) mot affiché après chaque résultat, ex. "pompes"
               · uniteSingulier : (facultatif) le même mot pour un résultat de 1, ex. "pompe"
               Au-delà de 6 valeurs, le dé affiche un nombre (ex. 20 valeurs = dé à 20 faces).
+   - piece  : (facultatif) un « pile ou face » à jouer dans la fenêtre de la case.
+              On part d’un nombre de base. Le joueur choisit Pile ou Face : s’il se trompe, le
+              nombre double, et il rejoue jusqu’à ce qu’il ait juste. Exemple :
+                piece: { base: 5, probas: [1, 1], unite: "squats", uniteSingulier: "squat" }
+              · base    : le nombre de départ (base 5 -> 5, 10, 20, 40… à chaque erreur)
+              · facteur : (facultatif) par combien le nombre est multiplié à chaque erreur
+                          (2 par défaut = il double ; 3 = il triple…)
+              · probas  : le poids de [Pile, Face] pour le tirage de la pièce (pas des pourcentages).
+                            [1, 1]  pièce normale (1 chance sur 2 de deviner)
+                            [3, 1]  Pile sort 3 fois sur 4 : parier Face fait doubler plus souvent
+                            [0, 1]  la pièce tombe toujours sur Face
+              · unite, uniteSingulier : le mot affiché après le nombre ("squats" / "squat")
+              Les essais sont gardés dans le navigateur : fermer la fenêtre ne permet pas de recommencer.
    - videos : (facultatif) les vidéos YouTube des participants, affichées sous le texte
               quand la case est ouverte. Exemple :
                 videos: [
@@ -112,7 +125,10 @@ const JOURS = {
         texte: "Bien le bonjour mes petits lutins musclés ! Aujourd'hui je vous propose un petit jeu, ça vous tente ? Les règles sont simples, vous devez lancer 6 fois ce dé à 6 faces et effectuez le résultat en pompes, que la chance soit avec vous !\n\n" +
                "(Pour toutes plaintes concernant votre résultat veuillez les présenter au [SAV](https://www.youtube.com/watch?v=6y9OCEs-9Bo))",
         de: { lancers: 6, probas: [5, 6, 7, 13, 14, 15], unite: "pompes", uniteSingulier: "pompe" } },
-  3:  { titre: "Marche active",      texte: "Débutant : 20 minutes de marche à bon rythme.\nIntermédiaire : 30 minutes, avec 5 accélérations d’une minute." },
+  3:  { titre: "Pile ou face",
+        texte: "Tu pars avec 15 squats. Choisis Pile ou Face : si tu as tort, ton nombre double, et tu rejoues jusqu’à ce que tu aies juste !\n\n" +
+               "Le nombre affiché quand tu gagnes, c’est le nombre de squats à faire.",
+        piece: { base: 10, probas: [1, 1], unite: "squats", uniteSingulier: "squat" } },
   4:  { titre: "La planche",         texte: "Débutant : planche sur les genoux, 20 secondes.\nIntermédiaire : planche complète, 40 secondes." },
   5:  { titre: "Les pompes",         texte: "Débutant : 8 pompes contre un mur ou un meuble solide.\nIntermédiaire : 12 pompes au sol, ou moins si la forme passe avant le nombre." },
   6:  { titre: "Épreuve n°1",        texte: "Décris ici la première épreuve de Tinmar : les règles, le score à battre, la récompense…" },
