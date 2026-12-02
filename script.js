@@ -13,6 +13,8 @@
   document.getElementById("titre").textContent = CONFIG.titre;
   document.getElementById("sous-titre").textContent = CONFIG.sousTitre;
   document.getElementById("pied").textContent = CONFIG.piedDePage || "";
+  document.getElementById("titre-regles").textContent = CONFIG.reglesTitre || "Règles";
+  document.getElementById("texte-regles").textContent = CONFIG.reglesTexte || "";
   document.title = CONFIG.titre;
 
   /* ---------- Date du jour ----------
