@@ -58,6 +58,20 @@ const PARTICIPANTS = [
    - image  : (facultatif) chemin d’une image, ex. "images/jour1.jpg"
    - lien   : (facultatif) une adresse web
    - lienTexte : (facultatif) le texte du bouton du lien
+   - de     : (facultatif) un dé à lancer dans la fenêtre de la case. Exemple :
+                de: { lancers: 5, probas: [1, 1, 1, 1, 1, 1], unite: "pompes", uniteSingulier: "pompe" }
+              · lancers : combien de fois on peut le lancer. Les résultats sont gardés dans le
+                          navigateur : fermer la fenêtre ne permet pas de relancer.
+              · probas  : le « poids » de chaque face, de la 1 à la dernière. Le nombre de valeurs
+                          = le nombre de faces (6 valeurs = dé à 6 faces). Ce ne sont pas des
+                          pourcentages : le total n’a pas besoin de faire 100.
+                            [1, 1, 1, 1, 1, 1]  dé normal (1 chance sur 6 partout)
+                            [1, 1, 1, 1, 1, 3]  le 6 sort 3 fois plus souvent (3 chances sur 8)
+                            [0, 0, 1, 1, 1, 1]  les faces 1 et 2 ne sortent jamais
+                            [0, 0, 0, 0, 0, 1]  le dé tombe toujours sur 6
+              · unite   : (facultatif) mot affiché après chaque résultat, ex. "pompes"
+              · uniteSingulier : (facultatif) le même mot pour un résultat de 1, ex. "pompe"
+              Au-delà de 6 valeurs, le dé affiche un nombre (ex. 20 valeurs = dé à 20 faces).
    - videos : (facultatif) les vidéos YouTube des participants, affichées sous le texte
               quand la case est ouverte. Exemple :
                 videos: [
@@ -81,13 +95,14 @@ const JOURS = {
                "Pince debout (60 sec)\n" +
                "Étirement des bras en allant chercher le plus haut possible (60 sec)\n\n" +
                "Rechercher sur Google si vous ne connaissez pas l’exo",
-          videos: [
+        videos: [
                   { nom: "Martin", lien: "https://youtu.be/wIId9kDVUhA" },
-                  { nom: "Lilian", lien: "https://www.youtube.com/watch?v=2FlFZMjuh-M" }
+                  { nom: "Lilian",  lien: "https://www.youtube.com/watch?v=2FlFZMjuh-M" }
                 ] },
    2:  { titre: "Encore dé pompes !",         
-        texte: "Bien le bonjour mes petits lutins musclés ! Aujourd'hui je vous propose un petit jeu, ça vous tente ? Les règles sont simples, vous devez lancer 5 fois ce dé à 6 faces et effectuez le résultat en pompes, que la chance soit avec vous !\n\n" +
-               "(Pour toutes plaintes concernant votre résultat veuillez les présenter au SAV)" },
+        texte: "Bien le bonjour mes petits lutins musclés ! Aujourd'hui je vous propose un petit jeu, ça vous tente ? Les règles sont simples, vous devez lancer 6 fois ce dé à 6 faces et effectuez le résultat en pompes, que la chance soit avec vous !\n\n" +
+               "(Pour toutes plaintes concernant votre résultat veuillez les présenter au SAV)",
+        de: { lancers: 6, probas: [5, 6, 7, 13, 14, 15], unite: "pompes", uniteSingulier: "pompe" } },
   3:  { titre: "Marche active",      texte: "Débutant : 20 minutes de marche à bon rythme.\nIntermédiaire : 30 minutes, avec 5 accélérations d’une minute." },
   4:  { titre: "La planche",         texte: "Débutant : planche sur les genoux, 20 secondes.\nIntermédiaire : planche complète, 40 secondes." },
   5:  { titre: "Les pompes",         texte: "Débutant : 8 pompes contre un mur ou un meuble solide.\nIntermédiaire : 12 pompes au sol, ou moins si la forme passe avant le nombre." },

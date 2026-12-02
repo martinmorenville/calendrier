@@ -319,6 +319,217 @@
     });
   }
 
+  /* ---------- Dé à lancer dans une case ----------
+     Réglé dans contenu.js (champ « de » d’un jour) : nombre de lancers, poids de chaque face. */
+  var POINTS_DU_DE = { // cases allumées d’une grille 3x3 (numérotées de 1 à 9, ligne par ligne)
+    1: [5],
+    2: [1, 9],
+    3: [1, 5, 9],
+    4: [1, 3, 7, 9],
+    5: [1, 3, 5, 7, 9],
+    6: [1, 3, 4, 6, 7, 9]
+  };
+
+  // poids de chaque face : valeurs négatives ou invalides = 0 ; tout à 0 = dé normal
+  function poidsDuDe(config) {
+    var brut = Array.isArray(config.probas) && config.probas.length ? config.probas : [1, 1, 1, 1, 1, 1];
+    var poids = brut.map(function (p) {
+      p = Number(p);
+      return isFinite(p) && p > 0 ? p : 0;
+    });
+    if (!poids.some(function (p) { return p > 0; })) {
+      poids = poids.map(function () { return 1; });
+    }
+    return poids;
+  }
+
+  // tirage au sort pondéré : renvoie un numéro de face (1, 2, 3…)
+  function tirerFace(poids) {
+    var total = poids.reduce(function (a, b) { return a + b; }, 0);
+    var reste = Math.random() * total;
+    for (var i = 0; i < poids.length; i++) {
+      reste -= poids[i];
+      if (reste < 0) return i + 1;
+    }
+    for (var j = poids.length - 1; j >= 0; j--) {
+      if (poids[j] > 0) return j + 1; // sécurité (arrondis)
+    }
+    return 1;
+  }
+
+  function cleDe(jour) {
+    return CLE_STOCKAGE + "-de-" + jour;
+  }
+
+  function lireLancers(jour) {
+    try {
+      var valeurs = JSON.parse(localStorage.getItem(cleDe(jour)));
+      return Array.isArray(valeurs) ? valeurs : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function ecrireLancers(jour, valeurs) {
+    try {
+      localStorage.setItem(cleDe(jour), JSON.stringify(valeurs));
+    } catch (e) { /* stockage indisponible : le lancer reste valable tant que la fenêtre est ouverte */ }
+  }
+
+  function dessinerFace(element, valeur, nbFaces) {
+    element.textContent = "";
+    element.setAttribute("aria-label", valeur ? "Dé : " + valeur : "Dé");
+    element.classList.toggle("de-face--nombre", nbFaces > 6);
+
+    if (nbFaces > 6) { // un dé à plus de 6 faces affiche un nombre
+      var nombre = document.createElement("span");
+      nombre.className = "de-nombre";
+      nombre.textContent = valeur || "?";
+      element.appendChild(nombre);
+      return;
+    }
+
+    var allumes = POINTS_DU_DE[valeur] || [];
+    for (var c = 1; c <= 9; c++) {
+      var point = document.createElement("span");
+      point.className = allumes.indexOf(c) !== -1 ? "pip pip--on" : "pip";
+      element.appendChild(point);
+    }
+  }
+
+  function afficherDe(jour, contenu) {
+    var zone = document.getElementById("fiche-de");
+    zone.textContent = "";
+    var config = contenu.de;
+    zone.hidden = !config;
+    if (!config) return;
+
+    var poids = poidsDuDe(config);
+    var nbFaces = poids.length;
+    var maxLancers = parseInt(config.lancers, 10) > 0 ? parseInt(config.lancers, 10) : 1;
+
+    // mot affiché après un nombre : « pompes », ou « pompe » pour 1 si uniteSingulier est renseigné
+    function uniteDe(nombre) {
+      var mot = nombre === 1 && config.uniteSingulier ? config.uniteSingulier : config.unite;
+      return mot ? " " + mot : "";
+    }
+    var sansAnimation = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var enCours = false;
+
+    // résultats déjà obtenus (gardés dans le navigateur : fermer la fenêtre ne permet pas de relancer)
+    var lancers = lireLancers(jour)
+      .filter(function (n) { return Number.isInteger(n) && n >= 1 && n <= nbFaces; })
+      .slice(0, maxLancers);
+
+    var face = document.createElement("div");
+    face.className = "de-face";
+    face.setAttribute("role", "img");
+
+    var bouton = document.createElement("button");
+    bouton.type = "button";
+    bouton.className = "de-bouton";
+
+    var annonce = document.createElement("p");
+    annonce.className = "de-annonce";
+    annonce.setAttribute("role", "status");
+
+    var historique = document.createElement("ol");
+    historique.className = "de-historique";
+
+    var total = document.createElement("p");
+    total.className = "de-total";
+
+    function faceAffichee() {
+      if (lancers.length) return lancers[lancers.length - 1];
+      return nbFaces <= 6 ? nbFaces : null;
+    }
+
+    function mettreAJour() {
+      historique.textContent = "";
+      lancers.forEach(function (valeur, index) {
+        var ligne = document.createElement("li");
+        ligne.appendChild(document.createTextNode("Lancer " + (index + 1) + " : "));
+        var chiffre = document.createElement("strong");
+        chiffre.textContent = valeur;
+        ligne.appendChild(chiffre);
+        if (uniteDe(valeur)) ligne.appendChild(document.createTextNode(uniteDe(valeur)));
+        historique.appendChild(ligne);
+      });
+
+      var termine = lancers.length >= maxLancers;
+      bouton.disabled = termine;
+      bouton.textContent = termine
+        ? "Lancers terminés"
+        : (lancers.length ? "Relancer le dé" : "Lancer le dé") + " (" + (lancers.length + 1) + "/" + maxLancers + ")";
+
+      var somme = lancers.reduce(function (a, b) { return a + b; }, 0);
+      total.textContent = termine ? "Total : " + somme + uniteDe(somme) : "";
+    }
+
+    bouton.addEventListener("click", function () {
+      if (enCours || lancers.length >= maxLancers) return;
+
+      var valeur = tirerFace(poids);
+      lancers.push(valeur);
+      ecrireLancers(jour, lancers); // enregistré tout de suite : fermer la fenêtre n’annule pas le lancer
+      enCours = true;
+      bouton.disabled = true;
+      bouton.textContent = "Le dé roule…";
+      annonce.textContent = "";
+
+      function fin() {
+        enCours = false;
+        dessinerFace(face, valeur, nbFaces);
+        annonce.textContent = "Lancer " + lancers.length + " : " + valeur + uniteDe(valeur) + " !";
+        mettreAJour();
+      }
+
+      if (sansAnimation) {
+        fin();
+        return;
+      }
+
+      face.classList.add("de-face--lance");
+      var images = 0;
+      var minuteur = setInterval(function () {
+        images++;
+        // faces au hasard pendant que le dé roule (affichage seulement, le résultat est déjà tiré)
+        dessinerFace(face, 1 + Math.floor(Math.random() * nbFaces), nbFaces);
+        if (images >= 8) {
+          clearInterval(minuteur);
+          face.classList.remove("de-face--lance");
+          fin();
+        }
+      }, 90);
+    });
+
+    dessinerFace(face, faceAffichee(), nbFaces);
+    mettreAJour();
+
+    zone.appendChild(face);
+    zone.appendChild(bouton);
+    zone.appendChild(annonce);
+    zone.appendChild(historique);
+    zone.appendChild(total);
+
+    // en mode test (?test=…), un lien permet de remettre le dé à zéro
+    if (modeTest) {
+      var remise = document.createElement("button");
+      remise.type = "button";
+      remise.className = "de-reset";
+      remise.textContent = "Remettre le dé à zéro (mode test)";
+      remise.addEventListener("click", function () {
+        if (enCours) return;
+        lancers.length = 0;
+        ecrireLancers(jour, lancers);
+        annonce.textContent = "";
+        dessinerFace(face, faceAffichee(), nbFaces);
+        mettreAJour();
+      });
+      zone.appendChild(remise);
+    }
+  }
+
   /* ---------- Vidéos YouTube des participants ---------- */
   function trouverParticipant(nom) {
     var cle = String(nom || "").trim().toLowerCase();
@@ -480,6 +691,7 @@
       zoneLien.appendChild(a);
     }
 
+    afficherDe(jour, contenu);
     afficherVideos(contenu);
 
     fiche.showModal();
