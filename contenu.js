@@ -27,12 +27,11 @@ const CONFIG = {
   imageEpreuve: "images/tinmar.jpg",  // image affichée en fond de ces cases
 
   /* Texte affiché sur le post-it à côté du classement */
-  reglesTitre: "Règles",
+  reglesTitre: "Règles et Actus",
   reglesTexte: "Un défi tous les jours pendant un mois, vous dites sur le groupe quand vous avez réussi.\n\n" +
-               "Il y a un classement, rien de bien sérieux. Les défis journaliers rapportent 5 ou 10 points selon leur difficulté. Le week-end, les défis de Tinmar sont plus durs et valent 15 points !\n\n" +
-               "Pendant les semaines 3 et 4, des épreuves de Tinmar plus longues pourront être organisées à l’avance avec vous, puis réalisées tous ensemble pendant les deux semaines à Villeneuve."
+               "Il y a un classement, rien de bien sérieux. Les défis journaliers rapportent 5 ou 10 points selon leur difficulté. Le week-end, les défis de Tinmar sont plus durs et valent 15 points ! Votre régulatrité durant ce mois sera également récompensé avec 15 points à la fin de chaque semaine si vous avez réussi tous les défis, -5 points par défis manqués (he ouais on déconne pas) !\n\n" +
+               "Vous avez certainement vu les Épreuves de Tinmar sur le site, et nous avons décidé que ça serait plus drôle de les faire quand vous êtes en vacances à Villeneuve, donc on preparera bientôt des dates où on pourra faire ça ensemble !"
 };
-
 /* =========================================================
    CLASSEMENT ET PARTICIPANTS
    - nom    : le nom affiché
