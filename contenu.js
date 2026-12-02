@@ -44,15 +44,15 @@ const CONFIG = {
    ========================================================= */
 
 const PARTICIPANTS = [
-  { nom: "Matthys", points: 5, image: "images/participant1.png" },
-  { nom: "Lilian", points: 5,  image: "images/participant2.png" },
-  { nom: "Naël", points: 5,  image: "images/participant3.png" },
-  { nom: "Mathias", points: 5,  image: "images/participant4.png" },
-  { nom: "Ny-Harena", points: 5,  image: "images/participant5.png" },
-  { nom: "Edgar", points: 0,  image: "images/participant7.png" },
-  { nom: "Mattéo", points: 5,  image: "images/participant8.png" },
-  { nom: "Martin", points: 5,  image: "images/participant6.png" },
-  { nom: "Zakari", points: 5,  image: "images/participant9.png" }
+  { nom: "Matthys", points: 15, image: "images/participant1.png" },
+  { nom: "Lilian", points: 15,  image: "images/participant2.png" },
+  { nom: "Naël", points: 15,  image: "images/participant3.png" },
+  { nom: "Mathias", points: 15,  image: "images/participant4.png" },
+  { nom: "Ny-Harena", points: 15,  image: "images/participant5.png" },
+  { nom: "Edgar", points: 10,  image: "images/participant7.png" },
+  { nom: "Mattéo", points: 15,  image: "images/participant8.png" },
+  { nom: "Martin", points: 15,  image: "images/participant6.png" },
+  { nom: "Zakari", points: 15,  image: "images/participant9.png" }
 ];
 
 /* =========================================================
@@ -103,7 +103,11 @@ const JOURS = {
                "Chevalier servant avec va et vient (2x60 sec)\n" +
                "Pince debout (60 sec)\n" +
                "Étirement des bras en allant chercher le plus haut possible (60 sec)\n\n" +
-               "Rechercher sur Google si vous ne connaissez pas l’exo" },
+               "Rechercher sur Google si vous ne connaissez pas l’exo",
+              videos: [
+                  { nom: "Martin", lien: "https://youtu.be/wIId9kDVUhA" },
+                  { nom: "Lilian",  lien: "https://www.youtube.com/watch?v=2FlFZMjuh-M" }
+                ] },
    2:  { titre: "Encore dé pompes !",         
         texte: "Bien le bonjour mes petits lutins musclés ! Aujourd'hui je vous propose un petit jeu, ça vous tente ? Les règles sont simples, vous devez lancer 6 fois ce dé à 6 faces et effectuez le résultat en pompes, que la chance soit avec vous !\n\n" +
                "(Pour toutes plaintes concernant votre résultat veuillez les présenter au [SAV](https://www.youtube.com/watch?v=6y9OCEs-9Bo))",
