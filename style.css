@@ -709,6 +709,21 @@ body::before {
 
 .fiche-lien a:hover { background: var(--sapin-sombre); }
 
+/* mot cliquable dans le texte d’une case */
+.lien-texte {
+  color: var(--rouge-sombre);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.lien-texte:hover { color: var(--rouge); }
+
+.lien-texte:focus-visible {
+  outline: 3px solid var(--rouge);
+  outline-offset: 2px;
+}
+
 /* dé à lancer dans une case */
 .de {
   margin-top: 1.3rem;

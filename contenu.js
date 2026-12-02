@@ -55,6 +55,10 @@ const PARTICIPANTS = [
    Pour chaque jour, tu peux renseigner :
    - titre  : le titre de la case
    - texte  : le message / le défi du jour (\n pour passer à la ligne)
+              Pour rendre un mot cliquable, écris-le [mot](adresse). Exemple :
+                "… à présenter au [SAV](https://exemple.com/image.png)"
+              L’adresse peut être un lien https://… ou une image du dossier : images/troll.png
+              (évite les parenthèses et les espaces dans l’adresse). Le lien s’ouvre dans un nouvel onglet.
    - image  : (facultatif) chemin d’une image, ex. "images/jour1.jpg"
    - lien   : (facultatif) une adresse web
    - lienTexte : (facultatif) le texte du bouton du lien
@@ -94,15 +98,11 @@ const JOURS = {
                "Chevalier servant avec va et vient (2x60 sec)\n" +
                "Pince debout (60 sec)\n" +
                "Étirement des bras en allant chercher le plus haut possible (60 sec)\n\n" +
-               "Rechercher sur Google si vous ne connaissez pas l’exo",
-        videos: [
-                  { nom: "Martin", lien: "https://youtu.be/wIId9kDVUhA" },
-                  { nom: "Lilian",  lien: "https://www.youtube.com/watch?v=2FlFZMjuh-M" }
-                ] },
+               "Rechercher sur Google si vous ne connaissez pas l’exo" },
    2:  { titre: "Encore dé pompes !",         
-        texte: "Bien le bonjour mes petits lutins musclés ! Aujourd'hui je vous propose un petit jeu, ça vous tente ? Les règles sont simples, vous devez lancer 6 fois ce dé à 6 faces et effectuez le résultat en pompes, que la chance soit avec vous !\n\n" +
-               "(Pour toutes plaintes concernant votre résultat veuillez les présenter au SAV)",
-        de: { lancers: 6, probas: [5, 6, 7, 13, 14, 15], unite: "pompes", uniteSingulier: "pompe" } },
+        texte: "Bien le bonjour mes petits lutins musclés ! Aujourd'hui je vous propose un petit jeu, ça vous tente ? Les règles sont simples, vous devez lancer 5 fois ce dé à 6 faces et effectuez le résultat en pompes, que la chance soit avec vous !\n\n" +
+               "(Pour toutes plaintes concernant votre résultat veuillez les présenter au [SAV](https://www.youtube.com/watch?v=6y9OCEs-9Bo))",
+        de: { lancers: 5, probas: [1, 1, 1, 1, 1, 1], unite: "pompes", uniteSingulier: "pompe" } },
   3:  { titre: "Marche active",      texte: "Débutant : 20 minutes de marche à bon rythme.\nIntermédiaire : 30 minutes, avec 5 accélérations d’une minute." },
   4:  { titre: "La planche",         texte: "Débutant : planche sur les genoux, 20 secondes.\nIntermédiaire : planche complète, 40 secondes." },
   5:  { titre: "Les pompes",         texte: "Débutant : 8 pompes contre un mur ou un meuble solide.\nIntermédiaire : 12 pompes au sol, ou moins si la forme passe avant le nombre." },

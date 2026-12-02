@@ -655,6 +655,34 @@
     figures.forEach(function (figure) { zone.appendChild(figure); });
   }
 
+  /* ---------- Texte d’une case : liens cliquables ----------
+     Dans contenu.js, un mot devient un lien s’il est écrit [mot](adresse).
+     Adresses acceptées : https://…, http://… ou une image du dossier (images/…).
+     Tout le reste est affiché comme du texte simple (jamais interprété comme du code). */
+  function remplirTexte(element, texte) {
+    element.textContent = "";
+    var motif = /\[([^\]\n]+)\]\(([^)\s]+)\)/g;
+    var position = 0;
+    var trouve;
+
+    while ((trouve = motif.exec(texte)) !== null) {
+      var adresse = trouve[2];
+      if (!/^(https?:\/\/|\.\/|images\/)/i.test(adresse)) continue; // adresse refusée : reste du texte
+
+      element.appendChild(document.createTextNode(texte.slice(position, trouve.index)));
+      var lien = document.createElement("a");
+      lien.className = "lien-texte";
+      lien.href = adresse;
+      lien.target = "_blank";
+      lien.rel = "noopener noreferrer";
+      lien.textContent = trouve[1];
+      element.appendChild(lien);
+      position = trouve.index + trouve[0].length;
+    }
+
+    element.appendChild(document.createTextNode(texte.slice(position)));
+  }
+
   /* ---------- Fiche d’une case ---------- */
   function ouvrirFiche(jour) {
     var contenu = JOURS[jour] || {};
@@ -668,8 +696,10 @@
       ? CONFIG.nomEpreuve + " · " + libelleDate(jour)
       : libelleDate(jour);
     document.getElementById("fiche-titre").textContent = contenu.titre || "Contenu à venir";
-    document.getElementById("fiche-texte").textContent =
-      contenu.texte || "Cette case n’a pas encore de contenu.";
+    remplirTexte(
+      document.getElementById("fiche-texte"),
+      contenu.texte || "Cette case n’a pas encore de contenu."
+    );
 
     media.textContent = "";
     var imageFiche = contenu.image || (epreuve ? CONFIG.imageEpreuve : "");
