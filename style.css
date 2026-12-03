@@ -836,6 +836,48 @@ body::before {
 
 .piece-choix .de-bouton { min-width: 7.5rem; }
 
+/* mini-jeu du chrono caché */
+.chrono-cible {
+  margin: 0 0 0.7rem;
+  font-weight: 500;
+}
+
+.chrono-affichage {
+  display: block;
+  width: fit-content;
+  min-width: 9.5rem;
+  margin: 0 auto 1.1rem;
+  padding: 0.55rem 1.1rem 0.65rem;
+  border-radius: 8px;
+  background: var(--nuit);
+  box-shadow: inset 0 0 0 3px #26364f, 0 6px 0 rgba(11, 29, 58, 0.35);
+  color: var(--or);
+  font-family: var(--police-titre);
+  font-size: 3.4rem;
+  font-style: italic;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.chrono-affichage small {
+  font-size: 1.3rem;
+  font-style: normal;
+}
+
+.chrono-affichage--cache { color: #6f87a6; }
+.chrono-affichage--fini  { color: var(--neige); }
+
+.de-bouton.de-bouton--stop {
+  min-width: 11rem;
+  padding: 0.8rem 1.8rem;
+  background: var(--rouge);
+  font-size: 1.7rem;
+  touch-action: manipulation;
+}
+
+.de-bouton.de-bouton--stop:hover:not(:disabled) { background: var(--rouge-sombre); }
+
 /* mot cliquable dans le texte d’une case */
 .lien-texte {
   color: var(--rouge-sombre);

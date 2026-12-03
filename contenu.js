@@ -21,8 +21,8 @@ const CONFIG = {
      Ici : le 6, puis le 13, le 20 et le 27 décembre (des dimanches en 2026, donc en bout de ligne).
      Elles sont verrouillées comme les autres cases, jusqu’à leur date ou jusqu’à ce que
      tu les ajoutes à la liste ci-dessus. Mets epreuveTousLes à 0 pour les désactiver. */
-  epreuveTousLes: 7,
-  epreuveDebut: 6,
+  epreuveTousLes: 3,
+  epreuveDebut: 20,
   nomEpreuve: "Épreuve de Tinmar",
   imageEpreuve: "images/tinmar.jpg",  // image affichée en fond de ces cases
 
@@ -44,15 +44,15 @@ const CONFIG = {
    ========================================================= */
 
 const PARTICIPANTS = [
-  { nom: "Matthys", points: 15, image: "images/participant1.png" },
-  { nom: "Lilian", points: 15,  image: "images/participant2.png" },
-  { nom: "Naël", points: 15,  image: "images/participant3.png" },
-  { nom: "Mathias", points: 15,  image: "images/participant4.png" },
-  { nom: "Ny-Harena", points: 15,  image: "images/participant5.png" },
-  { nom: "Edgar", points: 10,  image: "images/participant7.png" },
-  { nom: "Mattéo", points: 15,  image: "images/participant8.png" },
-  { nom: "Martin", points: 15,  image: "images/participant6.png" },
-  { nom: "Zakari", points: 15,  image: "images/participant9.png" }
+  { nom: "Matthys", points: 20, image: "images/participant1.png" },
+  { nom: "Lilian", points: 20,  image: "images/participant2.png" },
+  { nom: "Naël", points: 20,  image: "images/participant3.png" },
+  { nom: "Mathias", points: 20,  image: "images/participant4.png" },
+  { nom: "Ny-Harena", points: 20,  image: "images/participant5.png" },
+  { nom: "Edgar", points: 15,  image: "images/participant7.png" },
+  { nom: "Mattéo", points: 20,  image: "images/participant8.png" },
+  { nom: "Martin", points: 20,  image: "images/participant6.png" },
+  { nom: "Zakari", points: 20,  image: "images/participant9.png" }
 ];
 
 /* =========================================================
@@ -94,6 +94,25 @@ const PARTICIPANTS = [
                             [0, 1]  la pièce tombe toujours sur Face
               · unite, uniteSingulier : le mot affiché après le nombre ("squats" / "squat")
               Les essais sont gardés dans le navigateur : fermer la fenêtre ne permet pas de recommencer.
+   - chrono : (facultatif) un mini-jeu du « chrono caché » dans la fenêtre de la case.
+              Le joueur voit le chrono un instant, puis il disparaît : il doit appuyer sur STOP
+              quand il pense avoir atteint la cible. Plus il est loin de la cible, plus il a de
+              secondes à ajouter à sa base. Exemple :
+                chrono: { cible: 5, visible: 1, base: 60, ecart: 0.01, penalite: 1, libelle: "de gainage" }
+              · cible    : le temps à viser, en secondes (5 = « arrête-toi à 5 secondes pile »)
+              · visible  : combien de temps le chrono reste visible au début, en secondes
+                           (1 par défaut ; 0 = il est caché dès le départ)
+              · base     : le nombre de secondes de départ (60 = 1 minute)
+              · ecart    : la taille d’un « palier » d’écart avec la cible, en secondes. Par défaut 0.01
+                           (1 centième de seconde), qui est aussi la précision minimale. On compte les
+                           paliers complets : avec ecart: 0.5, un écart de 0,74 s = 1 palier.
+              · penalite : les secondes de gainage ajoutées à chaque palier d’écart (1 par défaut).
+                           Par défaut, c’est donc +1 s tous les 0,01 s d’écart. Ex. cible 5 s, arrêt à
+                           5,43 s : 43 centièmes d’écart = +43 s, donc 1 min 43 s au total.
+                           Autre réglage : ecart: 0.5, penalite: 5 = +5 s tous les 0,5 s d’écart.
+              · libelle  : (facultatif) mots affichés après le résultat, ex. "de gainage"
+              Une seule partie par joueur : le résultat est gardé dans le navigateur. Fermer la
+              fenêtre pendant que le chrono tourne l’arrête (et compte comme essai).
    - videos : (facultatif) les vidéos YouTube des participants, affichées sous le texte
               quand la case est ouverte. Exemple :
                 videos: [
@@ -129,7 +148,10 @@ const JOURS = {
         texte: "On m'a dit que vous aviez aimé la case d'hier, eh bien c'est reparti ! Tu pars avec 10 squats. Choisis Pile ou Face : si tu as tort, ton nombre double, et tu rejoues jusqu’à ce que tu aies juste !\n\n" +
                "Le nombre affiché quand tu gagnes, c’est le nombre de squats à faire. (on triche pas Mathias)",
         piece: { base: 10, probas: [1, 1], unite: "squats", uniteSingulier: "squat" } },
-  4:  { titre: "La planche",         texte: "Débutant : planche sur les genoux, 20 secondes.\nIntermédiaire : planche complète, 40 secondes." },
+  4:  { titre: "Le chrono caché",
+        texte: "Un chrono, une cible : 5 secondes. Tu le vois pendant la première seconde, puis il disparaît. Appuie sur STOP quand tu penses être à 5 secondes pile !\n\n" +
+               "Tu pars avec 1 minute de gainage, et chaque centième de seconde d’écart t’ajoute 1 seconde. Planche sur les genoux autorisée si besoin.",
+        chrono: { cible: 5, visible: 1, base: 60, ecart: 0.01, penalite: 1, libelle: "de gainage" } },
   5:  { titre: "Les pompes",         texte: "Débutant : 8 pompes contre un mur ou un meuble solide.\nIntermédiaire : 12 pompes au sol, ou moins si la forme passe avant le nombre." },
   6:  { titre: "Épreuve n°1",        texte: "Décris ici la première épreuve de Tinmar : les règles, le score à battre, la récompense…" },
   7:  { titre: "Jour de récup",      texte: "Dix minutes d’étirements doux (jambes, dos, épaules). Respire lentement, ne force rien." },

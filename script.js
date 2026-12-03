@@ -9,6 +9,7 @@
   var fiche = document.getElementById("fiche");
   var statut = document.getElementById("statut");
   var derniereCase = null;
+  var chronoEnCours = null; // arrête le chrono de la fenêtre ouverte (si on la ferme en plein jeu)
 
   document.getElementById("titre").textContent = CONFIG.titre;
   document.getElementById("sous-titre").textContent = CONFIG.sousTitre;
@@ -717,6 +718,213 @@
     }
   }
 
+  /* ---------- Chrono caché dans une case ----------
+     Le chrono est visible un instant puis disparaît ; le joueur appuie sur STOP quand il pense
+     avoir atteint la cible. Plus l’écart est grand, plus il a de secondes à ajouter à sa base.
+     Réglé dans contenu.js (champ « chrono » d’un jour) : cible, visible, base, penalite, libelle. */
+  function afficherChrono(jour, contenu) {
+    var zone = document.getElementById("fiche-chrono");
+    zone.textContent = "";
+    chronoEnCours = null;
+    var config = contenu.chrono;
+    zone.hidden = !config;
+    if (!config) return;
+
+    var cible = Number(config.cible);
+    if (!(cible > 0)) cible = 5;
+    var visible = Number(config.visible);
+    if (!(visible >= 0)) visible = 1;
+    var base = Number(config.base);
+    if (!(base >= 0)) base = 60;
+    // pénalité : « penalite » secondes de gainage ajoutées à chaque palier d’écart complet,
+    // un palier valant « ecart » secondes (par défaut : +1 s tous les 0,01 s ; 0,01 s au minimum)
+    var penalite = Number(config.penalite);
+    if (!(penalite >= 0)) penalite = 1;
+    var palierCs = Math.round(Number(config.ecart) * 100); // taille du palier, en centièmes de seconde
+    if (!(palierCs >= 1)) palierCs = 1;
+    var libelle = config.libelle ? " " + config.libelle : "";
+    var cle = CLE_STOCKAGE + "-chrono-" + jour;
+    var etat = "pret"; // "pret", "en cours" ou "fini"
+    var debut = 0;
+    var image = null;
+
+    function virgule(nombre) {
+      return nombre.toFixed(2).replace(".", ",");
+    }
+
+    // 73 -> « 1 min 13 s »
+    function duree(total) {
+      var minutes = Math.floor(total / 60);
+      var reste = total % 60;
+      if (minutes === 0) return reste + " s";
+      if (reste === 0) return minutes + " min";
+      return minutes + " min " + (reste < 10 ? "0" : "") + reste + " s";
+    }
+
+    // instant de l’appui (plus précis que l’heure à laquelle le script le traite)
+    function instant(evenement) {
+      var maintenant = performance.now();
+      var t = evenement && evenement.timeStamp;
+      return t > 0 && t <= maintenant + 5 ? t : maintenant;
+    }
+
+    var rappel = document.createElement("p");
+    rappel.className = "chrono-cible";
+    rappel.textContent = "Cible : " + cible.toLocaleString("fr-FR") + (cible > 1 ? " secondes" : " seconde");
+
+    var affichage = document.createElement("div");
+    affichage.setAttribute("aria-hidden", "true");
+
+    var bouton = document.createElement("button");
+    bouton.type = "button";
+    bouton.className = "de-bouton";
+
+    var annonce = document.createElement("p");
+    annonce.className = "de-annonce";
+    annonce.setAttribute("role", "status");
+
+    var montant = document.createElement("p");
+    montant.className = "piece-enjeu";
+
+    var details = document.createElement("ol");
+    details.className = "de-historique";
+
+    function montrer(texte, classe) {
+      affichage.className = "chrono-affichage" + (classe ? " " + classe : "");
+      affichage.textContent = texte;
+      var unite = document.createElement("small");
+      unite.textContent = " s";
+      affichage.appendChild(unite);
+    }
+
+    function remettreAZero() {
+      montrer("0,00");
+      bouton.hidden = false;
+      bouton.textContent = "Démarrer";
+      bouton.classList.remove("de-bouton--stop");
+      montant.hidden = true;
+      montant.classList.remove("piece-enjeu--final");
+      details.textContent = "";
+      annonce.textContent = "";
+    }
+
+    function afficherResultat(ms) {
+      // tout se calcule en centièmes de seconde, comme l’affichage : le calcul se vérifie à l’œil
+      var centiemes = Math.round(ms / 10);
+      var cibleCs = Math.round(cible * 100);
+      var ecartCs = Math.abs(centiemes - cibleCs);
+      var temps = centiemes / 100;
+      var ecart = ecartCs / 100;
+      var paliers = Math.floor(ecartCs / palierCs);
+      var supplement = Math.round(paliers * penalite);
+      var total = Math.round(base) + supplement;
+      var sens = ecartCs === 0 ? "pile dans le mille !" : (centiemes < cibleCs ? "trop tôt" : "trop tard");
+      var palierTexte = palierCs === 1 ? "centième de seconde" : (palierCs / 100).toLocaleString("fr-FR") + " s";
+
+      montrer(virgule(temps), "chrono-affichage--fini");
+      bouton.hidden = true;
+      montant.hidden = false;
+      montant.textContent = "À faire : " + duree(total) + libelle;
+      montant.classList.add("piece-enjeu--final");
+
+      details.textContent = "";
+      [
+        "Ton temps : " + virgule(temps) + " s",
+        "Écart : " + virgule(ecart) + " s (" + sens + ")",
+        "Calcul : " + duree(Math.round(base)) + " + " + duree(supplement) + " (" +
+          penalite.toLocaleString("fr-FR") + " s par " + palierTexte + " d’écart)"
+      ].forEach(function (texte) {
+        var ligne = document.createElement("li");
+        ligne.textContent = texte;
+        details.appendChild(ligne);
+      });
+      return virgule(temps);
+    }
+
+    // le chrono s’affiche pendant « visible » secondes, puis disparaît
+    function boucle() {
+      var ecoule = Math.max(0, (performance.now() - debut) / 1000);
+      if (ecoule < visible) {
+        montrer(virgule(ecoule));
+        image = requestAnimationFrame(boucle);
+      } else {
+        montrer("?,??", "chrono-affichage--cache");
+        annonce.textContent = "Le chrono a disparu : appuie sur STOP au bon moment !";
+        image = null;
+      }
+    }
+
+    function demarrer(evenement) {
+      etat = "en cours";
+      debut = instant(evenement);
+      bouton.textContent = "STOP";
+      bouton.classList.add("de-bouton--stop");
+      annonce.textContent = "Chrono lancé : il va disparaître…";
+      chronoEnCours = function () { arreter(null); };
+      boucle();
+    }
+
+    function arreter(evenement) {
+      if (etat !== "en cours") return;
+      var fin = evenement ? instant(evenement) : performance.now();
+      etat = "fini";
+      chronoEnCours = null;
+      if (image) cancelAnimationFrame(image);
+      var ms = Math.max(0, Math.round(fin - debut));
+      ecrireListe(cle, [ms]); // enregistré tout de suite : fermer la fenêtre ne permet pas de rejouer
+      var temps = afficherResultat(ms);
+      annonce.textContent = "Stop ! Tu t’es arrêté à " + temps + " s (cible : " + cible.toLocaleString("fr-FR") + " s).";
+    }
+
+    // démarrage au clic ; arrêt dès l’appui (souris, doigt ou clavier), pas au relâchement
+    bouton.addEventListener("click", function (evenement) {
+      if (etat === "pret") demarrer(evenement);
+    });
+    bouton.addEventListener("pointerdown", function (evenement) {
+      if (etat !== "en cours") return;
+      evenement.preventDefault();
+      arreter(evenement);
+    });
+    bouton.addEventListener("keydown", function (evenement) {
+      if (etat !== "en cours" || evenement.repeat) return;
+      if (evenement.key === " " || evenement.key === "Enter") {
+        evenement.preventDefault();
+        arreter(evenement);
+      }
+    });
+
+    remettreAZero();
+    var sauve = lireListe(cle).filter(function (n) {
+      return typeof n === "number" && isFinite(n) && n >= 0;
+    });
+    if (sauve.length) {
+      etat = "fini";
+      afficherResultat(sauve[0]); // partie déjà jouée : on affiche le résultat, sans rejouer
+    }
+
+    zone.appendChild(rappel);
+    zone.appendChild(affichage);
+    zone.appendChild(bouton);
+    zone.appendChild(annonce);
+    zone.appendChild(montant);
+    zone.appendChild(details);
+
+    // en mode test (?test=…), un lien permet de rejouer
+    if (modeTest) {
+      var remise = document.createElement("button");
+      remise.type = "button";
+      remise.className = "de-reset";
+      remise.textContent = "Remettre le chrono à zéro (mode test)";
+      remise.addEventListener("click", function () {
+        if (etat === "en cours") return;
+        ecrireListe(cle, []);
+        etat = "pret";
+        remettreAZero();
+      });
+      zone.appendChild(remise);
+    }
+  }
+
   /* ---------- Vidéos YouTube des participants ---------- */
   function trouverParticipant(nom) {
     var cle = String(nom || "").trim().toLowerCase();
@@ -910,6 +1118,7 @@
 
     afficherDe(jour, contenu);
     afficherPiece(jour, contenu);
+    afficherChrono(jour, contenu);
     afficherVideos(contenu);
 
     fiche.showModal();
@@ -946,6 +1155,7 @@
   }
 
   fiche.addEventListener("close", function () {
+    if (chronoEnCours) chronoEnCours(); // fermer la fenêtre pendant le chrono = l’arrêter
     document.getElementById("fiche-videos").textContent = ""; // arrête une vidéo en cours
     afficher();
     // le tableau est redessiné : on rend le focus à la case qu’on vient de fermer
@@ -953,6 +1163,11 @@
       var bouton = grille.querySelector('.casier[data-jour="' + derniereCase + '"]');
       if (bouton) bouton.focus({ preventScroll: true });
     }
+  });
+
+  // fermer l’onglet pendant que le chrono tourne l’arrête aussi
+  window.addEventListener("pagehide", function () {
+    if (chronoEnCours) chronoEnCours();
   });
 
   document.getElementById("fiche-fermer").addEventListener("click", fermerFiche);
