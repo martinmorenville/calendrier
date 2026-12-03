@@ -15,7 +15,7 @@ const CONFIG = {
      Exemple : deverrouilles: [6]  ou  deverrouilles: [6, 13]
      Pour la reverrouiller, retire simplement son numéro de la liste.
      (Après modification, envoie le fichier sur GitHub : le site se met à jour en ~1 minute.) */
-  deverrouilles: [4],
+  deverrouilles: [],
 
   /* Épreuves spéciales : une case flamboyante tous les N jours, à partir d’un jour donné.
      Ici : le 6, puis le 13, le 20 et le 27 décembre (des dimanches en 2026, donc en bout de ligne).
@@ -151,7 +151,7 @@ const JOURS = {
   4:  { titre: "À la bonne heure ! (10 points)",
         texte: "Bon, je pense qu'il est grand temps de mettre la chance de côté, et en parlant de temps, voici un chrono ! Votre objectif : 5 secondes pile. Tu le vois pendant la première seconde, puis il disparaît. Appuie sur STOP quand tu penses être à 5 secondes pile !\n\n" +
                "Tu pars avec 1 minute de gainage, et chaque centième de seconde d’écart t’ajoute 2 secondes. Planche sur les genoux autorisée si besoin.",
-        chrono: { cible: 5, visible: 1, base: 60, ecart: 0.01, penalite: 1, libelle: "de gainage" } },
+        chrono: { cible: 5, visible: 1, base: 60, ecart: 0.01, penalite: 2, libelle: "de gainage" } },
   5:  { titre: "Les pompes",         texte: "Débutant : 8 pompes contre un mur ou un meuble solide.\nIntermédiaire : 12 pompes au sol, ou moins si la forme passe avant le nombre." },
   6:  { titre: "Épreuve n°1",        texte: "Décris ici la première épreuve de Tinmar : les règles, le score à battre, la récompense…" },
   7:  { titre: "Jour de récup",      texte: "Dix minutes d’étirements doux (jambes, dos, épaules). Respire lentement, ne force rien." },
