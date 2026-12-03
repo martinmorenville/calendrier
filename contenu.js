@@ -15,7 +15,7 @@ const CONFIG = {
      Exemple : deverrouilles: [6]  ou  deverrouilles: [6, 13]
      Pour la reverrouiller, retire simplement son numéro de la liste.
      (Après modification, envoie le fichier sur GitHub : le site se met à jour en ~1 minute.) */
-  deverrouilles: [],
+  deverrouilles: [4],
 
   /* Épreuves spéciales : une case flamboyante tous les N jours, à partir d’un jour donné.
      Ici : le 6, puis le 13, le 20 et le 27 décembre (des dimanches en 2026, donc en bout de ligne).
@@ -126,7 +126,7 @@ const PARTICIPANTS = [
    ========================================================= */
 
 const JOURS = {
-   1:  { titre: "L’échauffement",
+   1:  { titre: "L’échauffement (5 points)",
         texte: "Ho ! Ho ! Ho ! Bienvenue dans ce calendrier de l’avent pour tous mes petits sportifs, l’hiver commence et le froid toque à la porte, donc quoi de mieux pour se réchauffer que de s’échauffer ! Je vous propose donc une petite séance d’étirements pour ce premier jour et pour bien préparer le mois qui arrive !\n\n" +
                "Le Chat-Vache (60 sec)\n" +
                "Position de l’enfant (60 sec)\n" +
@@ -140,17 +140,17 @@ const JOURS = {
                   { nom: "Martin", lien: "https://youtu.be/wIId9kDVUhA" },
                   { nom: "Lilian",  lien: "https://www.youtube.com/watch?v=2FlFZMjuh-M" }
                 ] },
-   2:  { titre: "Encore dé pompes !",         
+   2:  { titre: "Encore dé pompes ! (10 points)",         
         texte: "Bien le bonjour mes petits lutins musclés ! Aujourd'hui je vous propose un petit jeu, ça vous tente ? Les règles sont simples, vous devez lancer 6 fois ce dé à 6 faces et effectuez le résultat en pompes, que la chance soit avec vous !\n\n" +
                "(Pour toutes plaintes concernant votre résultat veuillez les présenter au [SAV](https://www.youtube.com/watch?v=6y9OCEs-9Bo))",
         de: { lancers: 6, probas: [5, 6, 7, 13, 14, 15], unite: "pompes", uniteSingulier: "pompe" } },
-  3:  { titre: "Face aux squats !",
+  3:  { titre: "Face aux squats ! (5 points)",
         texte: "On m'a dit que vous aviez aimé la case d'hier, eh bien c'est reparti ! Tu pars avec 10 squats. Choisis Pile ou Face : si tu as tort, ton nombre double, et tu rejoues jusqu’à ce que tu aies juste !\n\n" +
                "Le nombre affiché quand tu gagnes, c’est le nombre de squats à faire. (on triche pas Mathias)",
         piece: { base: 10, probas: [1, 1], unite: "squats", uniteSingulier: "squat" } },
-  4:  { titre: "Le chrono caché",
-        texte: "Un chrono, une cible : 5 secondes. Tu le vois pendant la première seconde, puis il disparaît. Appuie sur STOP quand tu penses être à 5 secondes pile !\n\n" +
-               "Tu pars avec 1 minute de gainage, et chaque centième de seconde d’écart t’ajoute 1 seconde. Planche sur les genoux autorisée si besoin.",
+  4:  { titre: "À la bonne heure ! (10 points)",
+        texte: "Bon, je pense qu'il est grand temps de mettre la chance de côté, et en parlant de temps, voici un chrono ! Votre objectif : 5 secondes pile. Tu le vois pendant la première seconde, puis il disparaît. Appuie sur STOP quand tu penses être à 5 secondes pile !\n\n" +
+               "Tu pars avec 1 minute de gainage, et chaque centième de seconde d’écart t’ajoute 2 secondes. Planche sur les genoux autorisée si besoin.",
         chrono: { cible: 5, visible: 1, base: 60, ecart: 0.01, penalite: 1, libelle: "de gainage" } },
   5:  { titre: "Les pompes",         texte: "Débutant : 8 pompes contre un mur ou un meuble solide.\nIntermédiaire : 12 pompes au sol, ou moins si la forme passe avant le nombre." },
   6:  { titre: "Épreuve n°1",        texte: "Décris ici la première épreuve de Tinmar : les règles, le score à battre, la récompense…" },
