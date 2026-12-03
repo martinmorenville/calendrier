@@ -147,11 +147,18 @@ const JOURS = {
   3:  { titre: "Face aux squats ! (5 points)",
         texte: "On m'a dit que vous aviez aimé la case d'hier, eh bien c'est reparti ! Tu pars avec 10 squats. Choisis Pile ou Face : si tu as tort, ton nombre double, et tu rejoues jusqu’à ce que tu aies juste !\n\n" +
                "Le nombre affiché quand tu gagnes, c’est le nombre de squats à faire. (on triche pas Mathias)",
-        piece: { base: 10, probas: [1, 1], unite: "squats", uniteSingulier: "squat" } },
+        piece: { base: 10, probas: [1, 1], unite: "squats", uniteSingulier: "squat" },
+        videos: [
+                  { nom: "Lilian",  lien: "https://www.youtube.com/shorts/u2YbttbPgFc" },
+                  { nom: "Martin", lien: "https://drive.google.com/file/d/118n8dxY14fbh4h3g4_V_n3HbfQk0xxkL/view?usp=sharing" }                  
+                ] },
   4:  { titre: "À la bonne heure ! (10 points)",
         texte: "Bon, je pense qu'il est grand temps de mettre la chance de côté, et en parlant de temps, voici un chrono ! Votre objectif : 5 secondes pile. Tu le vois pendant la première seconde, puis il disparaît. Appuie sur STOP quand tu penses être à 5 secondes pile !\n\n" +
                "Tu pars avec 1 minute de gainage, et chaque centième de seconde d’écart t’ajoute 2 secondes. Planche sur les genoux autorisée si besoin.",
-        chrono: { cible: 5, visible: 1, base: 60, ecart: 0.01, penalite: 2, libelle: "de gainage" } },
+        chrono: { cible: 5, visible: 1, base: 60, ecart: 0.01, penalite: 2, libelle: "de gainage" },
+        videos: [
+                  { nom: "Tinmar", lien: "https://www.youtube.com/watch?v=fSV2XqLWovo" }
+                ] },
   5:  { titre: "Les pompes",         texte: "Débutant : 8 pompes contre un mur ou un meuble solide.\nIntermédiaire : 12 pompes au sol, ou moins si la forme passe avant le nombre." },
   6:  { titre: "Épreuve n°1",        texte: "Décris ici la première épreuve de Tinmar : les règles, le score à battre, la récompense…" },
   7:  { titre: "Jour de récup",      texte: "Dix minutes d’étirements doux (jambes, dos, épaules). Respire lentement, ne force rien." },
