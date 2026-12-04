@@ -7,7 +7,7 @@ const CONFIG = {
   annee: 2026,                        // l’année du calendrier
   nbJours: 31,                        // nombre de cases (de 1 à 31)
   titre: "Calendrier du Groupe Sport",
-  sousTitre: "31 jours, 31 cases. Chaque case s’ouvre à sa date, pas avant. Les épreuves de Tinmar tombent chaque dimanche.",
+  sousTitre: "31 jours, 31 cases. Chaque case s’ouvre à sa date, pas avant. Les défis de Tisma tombent le dimanche.",
   piedDePage: "Joyeuses fêtes et bon sport !",   // message sur la neige, en bas
 
   /* DÉVERROUILLER UNE CASE EN AVANCE
@@ -25,6 +25,17 @@ const CONFIG = {
   epreuveDebut: 20,
   nomEpreuve: "Épreuve de Tinmar",
   imageEpreuve: "images/tinmar.jpg",  // image affichée en fond de ces cases
+
+  /* Défis de Tisma : des maillots gelés, pour des jours précis (ici les dimanches 6, 13 et 27).
+     Même principe que les épreuves de Tinmar : verrouillés jusqu’à leur date, ou jusqu’à ce que
+     tu les ajoutes à la liste « deverrouilles » plus haut.
+     Si un jour figure à la fois ici et dans les épreuves de Tinmar, c’est Tisma qui l’emporte
+     (ex. ajoute 20 ci-dessous pour que le dimanche 20 devienne un défi de Tisma).
+     Laisse la liste vide ([]) pour désactiver les défis de Tisma. */
+  tismaJours: [6, 13],
+  nomTisma: "Défi de Tisma",     // titre dans la fenêtre
+  etiquetteTisma: "Tisma",       // nom écrit sur le maillot, au-dessus du numéro (vide = rien)
+  imageTisma: "",                // (facultatif) image en haut de la fenêtre, ex. "images/tisma.jpg"
 
   /* Texte affiché sur le post-it à côté du classement */
   reglesTitre: "Règles et Actus",
@@ -159,15 +170,36 @@ const JOURS = {
         videos: [
                   { nom: "Tinmar", lien: "https://www.youtube.com/watch?v=fSV2XqLWovo" }
                 ] },
-  5:  { titre: "Les pompes",         texte: "Débutant : 8 pompes contre un mur ou un meuble solide.\nIntermédiaire : 12 pompes au sol, ou moins si la forme passe avant le nombre." },
-  6:  { titre: "Épreuve n°1",        texte: "Décris ici la première épreuve de Tinmar : les règles, le score à battre, la récompense…" },
+  5:  { titre: "Fin du game (10 points)",         
+        texte: "C'est le week-end, c'est l'heure de soufrir, l'épreuve du jour et un circuit intense travaillant tout le corps\n\n" +
+               "Échauffement : \n\n"+
+               "  - cercles des poignets \n"+
+               "  - cercles des coudes ( contracter biceps ) \n"+
+               "  - cercles des épaules \n"+
+               "  - petit twist ( augmenter profondeur et vitesses progressivement ) \n"+
+               "  - petit squats le plus bas possible \n\n"+
+               "L'heure de souffrir : \n 3 tour de ce circuit \n"+
+               "40s d'efforts 20s de repos entre chaque exos \n 2 minutes entre chaque circuits \n\n"+
+               "- burpees \n"+
+               "- planche côté à côté \n"+
+               "- montée de genoux \n"+
+               "- planche ouvert / fermé \n"+
+               "- fentes alternées ( en sautant si possible ) \n"+
+               "- cosaque \n"+
+               "- jumping jack \n"+
+               "- pompes \n"+
+               "- squats (sautés si possible ) \n"+
+               "- planche inversée \n\n"+
+               "Une vidéo arrive dans la matinée sur ce circuit"
+   },
+  6:  { titre: "Défi de Tisma n°1",   texte: "Décris ici le premier défi de Tisma : les règles, le score à battre, la récompense…" },
   7:  { titre: "Jour de récup",      texte: "Dix minutes d’étirements doux (jambes, dos, épaules). Respire lentement, ne force rien." },
   8:  { titre: "Les fentes",         texte: "Débutant : 8 fentes par jambe, avec un appui à portée de main.\nIntermédiaire : 12 fentes par jambe, lentement." },
   9:  { titre: "Sauts sans corde",   texte: "Débutant : 1 minute de petits sauts sur place, comme si tu avais une corde.\nIntermédiaire : 3 séries de 45 secondes, avec 30 secondes de pause." },
   10: { titre: "Les escaliers",      texte: "Prends les escaliers toute la journée.\nIntermédiaire : monte-les 3 fois d’affilée, à bon rythme. Pas d’escalier ? 30 montées de genoux." },
   11: { titre: "Le pont fessier",    texte: "Allongé sur le dos, pieds au sol.\nDébutant : 10 ponts.\nIntermédiaire : 15 ponts, avec 2 secondes de pause en haut." },
   12: { titre: "Mountain climbers",  texte: "Débutant : 3 fois 20 secondes, à rythme lent.\nIntermédiaire : 3 fois 30 secondes, à bon rythme." },
-  13: { titre: "Épreuve n°2",        texte: "Décris ici la deuxième épreuve de Tinmar." },
+  13: { titre: "Défi de Tisma n°2",   texte: "Décris ici le deuxième défi de Tisma." },
   14: { titre: "Souplesse",          texte: "Bois régulièrement dans la journée et fais 5 minutes de mobilité des hanches et du dos." },
   15: { titre: "Les burpees",        texte: "Débutant : 5 burpees, sans saut ni pompe.\nIntermédiaire : 8 burpees complets." },
   16: { titre: "Sortie footing",     texte: "Débutant : 5 fois (1 minute de course, 2 minutes de marche).\nIntermédiaire : 20 minutes de footing à un rythme où tu peux encore parler." },
@@ -181,7 +213,7 @@ const JOURS = {
   24: { titre: "Veille de Noël",     texte: "Petite sortie avant le réveillon : 20 minutes de marche, ou 10 minutes de mouvements doux si tu es pris par les préparatifs." },
   25: { titre: "Jour de Noël",       texte: "Rien d’obligatoire : une balade après le repas ou 10 minutes de mobilité, si l’envie est là." },
   26: { titre: "Le circuit",         texte: "Enchaîne 10 squats, 5 pompes (sur les genoux si besoin) et 20 secondes de planche.\nDébutant : 1 tour.\nIntermédiaire : 3 tours." },
-  27: { titre: "Épreuve n°4",        texte: "Décris ici la quatrième épreuve de Tinmar." },
+  27: { titre: "Défi de Tisma n°3",   texte: "Décris ici le troisième défi de Tisma." },
   28: { titre: "Récupération",       texte: "Une vraie nuit complète, des étirements légers et un grand verre d’eau. Le repos fait partie de l’entraînement." },
   29: { titre: "Le bilan",           texte: "Refais l’exercice du mois qui t’a le plus plu : as-tu progressé ? Note ton résultat quelque part." },
   30: { titre: "Le défi des 100",    texte: "Cent répétitions d’un exercice de ton choix (squats, fentes, montées de genoux…), réparties dans la journée. Débutant : 50 suffisent." },

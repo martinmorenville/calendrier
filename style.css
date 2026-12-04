@@ -878,6 +878,125 @@ body::before {
 
 .de-bouton.de-bouton--stop:hover:not(:disabled) { background: var(--rouge-sombre); }
 
+/* =========================================================
+   Défis de Tisma : maillot gelé, bas en pointes de glace, trois griffures
+   ========================================================= */
+
+.casier--tisma {
+  --glace-claire: #eaf8ff;
+  --glace: #8fd3ff;
+  --glace-vive: #3b8fd6;
+  --glace-sombre: #123f7a;
+  --griffe: #d1183a;
+  clip-path: polygon(
+    36% 0, 37.9% 5%, 43% 8.7%, 50% 10%, 57% 8.7%, 62.1% 5%, 64% 0,
+    82% 6%, 100% 24%, 100% 42%, 82% 36%,
+    82% 100%, 76.7% 88%, 71.3% 100%, 66% 88%, 60.7% 100%, 55.3% 88%,
+    50% 100%, 44.7% 88%, 39.3% 100%, 34% 88%, 28.7% 100%, 23.3% 88%, 18% 100%,
+    18% 36%, 0 42%, 0 24%, 18% 6%
+  );
+  background:
+    radial-gradient(ellipse 14% 10% at 50% 0, transparent 0 100%, var(--nuit) 100% 135%, transparent 135%),
+    linear-gradient(62deg, transparent 31%, var(--griffe) 31% 35%, transparent 35% 42%, var(--griffe) 42% 46%, transparent 46% 53%, var(--griffe) 53% 57%, transparent 57%),
+    linear-gradient(58deg, transparent 63%, rgba(255, 255, 255, 0.85) 63% 64%, transparent 64%),
+    radial-gradient(circle at 24% 22%, #fff 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 76% 62%, #fff 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 58% 18%, #fff 0 1px, transparent 2px),
+    linear-gradient(90deg, var(--glace-sombre) 0 18%, transparent 18% 82%, var(--glace-sombre) 82% 100%),
+    linear-gradient(165deg, var(--glace-claire), var(--glace) 32%, var(--glace-vive) 66%, var(--glace-sombre));
+}
+
+.casier--tisma .casier-num {
+  z-index: 1;
+  color: #fff;
+  text-shadow: 0 2px 0 var(--nuit), 2px 0 0 var(--nuit), -2px 0 0 var(--nuit), 0 -2px 0 var(--nuit);
+}
+
+/* le nom écrit au-dessus du numéro, comme au dos d’un maillot */
+.tisma-nom {
+  position: absolute;
+  top: 17%;
+  right: 0;
+  left: 0;
+  z-index: 1;
+  color: #fff;
+  font-size: 10.5cqw;
+  font-style: italic;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-align: center;
+  text-shadow: 0 1px 0 var(--nuit), 1px 0 0 var(--nuit), -1px 0 0 var(--nuit), 0 -1px 0 var(--nuit);
+  text-transform: uppercase;
+}
+
+@container (max-width: 76px) {
+  .tisma-nom { display: none; }
+}
+
+/* verrouillé : le maillot est pris dans une couche de givre */
+.casier--tisma[data-etat="tisma-verrouille"] {
+  cursor: not-allowed;
+  filter: saturate(0.6) brightness(0.95);
+}
+
+.casier--tisma[data-etat="tisma-verrouille"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(160deg, rgba(240, 250, 255, 0.45), rgba(240, 250, 255, 0.12) 55%, rgba(240, 250, 255, 0.32));
+}
+
+.casier--tisma .casier-cadenas { z-index: 2; }
+
+/* déverrouillé : halo glacé et reflet qui traverse le maillot */
+.grille li.tisma:has(> .casier--tisma[data-etat="tisma"]) {
+  filter: drop-shadow(0 0 9px rgba(140, 220, 255, 0.95)) drop-shadow(0 8px 6px rgba(0, 0, 0, 0.35));
+}
+
+.casier--tisma[data-etat="tisma"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 40%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.6), transparent);
+  pointer-events: none;
+  animation: eclat 3.4s ease-in-out infinite;
+}
+
+@keyframes eclat {
+  0%        { transform: translateX(-120%); }
+  55%, 100% { transform: translateX(300%); }
+}
+
+.casier--tisma[data-etat="tisma"]:hover { transform: rotate(4deg); }
+
+.grille li.tisma:has(> .casier:focus-visible) {
+  filter:
+    drop-shadow(0 0 2px var(--or))
+    drop-shadow(0 0 2px var(--or))
+    drop-shadow(0 0 3px var(--or));
+}
+
+/* fenêtre d’un défi de Tisma */
+.fiche--tisma {
+  box-shadow: 0 0 0 3px #8fd3ff, 0 0 40px 8px rgba(120, 210, 255, 0.55);
+}
+
+.fiche--tisma .fiche-bandeau {
+  background: linear-gradient(100deg, #0b2a5c, #1d6fb8 55%, #8fd3ff);
+  color: #fff;
+}
+
+.fiche--tisma .fiche-corps h2 { color: #0f4c8a; }
+.fiche--tisma .fiche-corps img { object-position: 50% 20%; }
+
+@media (prefers-reduced-motion: reduce) {
+  .casier--tisma::before { animation: none; }
+}
+
 /* mot cliquable dans le texte d’une case */
 .lien-texte {
   color: var(--rouge-sombre);

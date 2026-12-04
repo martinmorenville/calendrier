@@ -39,7 +39,13 @@
     return new Date(CONFIG.annee, MOIS_DECEMBRE, jour);
   }
 
+  // Défis de Tisma : une liste de jours précise (si un jour est aussi une épreuve de Tinmar, Tisma l’emporte)
+  function estTisma(jour) {
+    return (CONFIG.tismaJours || []).indexOf(jour) !== -1;
+  }
+
   function estEpreuve(jour) {
+    if (estTisma(jour)) return false;
     var pas = CONFIG.epreuveTousLes;
     if (!(pas > 0)) return false;
     var debut = CONFIG.epreuveDebut || pas;
@@ -82,6 +88,7 @@
   function etatDe(jour, vus) {
     var restant = joursAvantOuverture(jour);
     var verrouille = estVerrouille(jour);
+    if (estTisma(jour)) return verrouille ? "tisma-verrouille" : "tisma";
     if (estEpreuve(jour)) return verrouille ? "epreuve-verrouillee" : "epreuve";
     if (verrouille) return "verrouille";
     if (vus.indexOf(jour) !== -1) return "ouvert";
@@ -139,12 +146,14 @@
     for (var jour = 1; jour <= CONFIG.nbJours; jour++) {
       var etat = etatDe(jour, vus);
       var epreuve = estEpreuve(jour);
+      var tisma = estTisma(jour);
       var item = document.createElement("li");
       var bouton = document.createElement("button");
 
       if (epreuve) item.className = "epreuve";
+      else if (tisma) item.className = "tisma";
       bouton.type = "button";
-      bouton.className = epreuve ? "casier casier--epreuve" : "casier";
+      bouton.className = epreuve ? "casier casier--epreuve" : (tisma ? "casier casier--tisma" : "casier");
       bouton.dataset.jour = jour;
       bouton.dataset.etat = etat;
       bouton.dataset.vu = vus.indexOf(jour) !== -1 ? "oui" : "non";
@@ -172,6 +181,27 @@
           bouton.setAttribute(
             "aria-label",
             "Ouvrir " + CONFIG.nomEpreuve + " du " + libelleDate(jour)
+          );
+        }
+      } else if (tisma) {
+        if (CONFIG.etiquetteTisma) {
+          var nomMaillot = document.createElement("span");
+          nomMaillot.className = "tisma-nom";
+          nomMaillot.textContent = CONFIG.etiquetteTisma;
+          bouton.appendChild(nomMaillot);
+        }
+        if (etat === "tisma-verrouille") {
+          bouton.setAttribute("aria-disabled", "true");
+          bouton.setAttribute(
+            "aria-label",
+            (CONFIG.nomTisma || "Défi de Tisma") + " du " + libelleDate(jour) + ", verrouillé, ouverture " +
+              phraseDelai(joursAvantOuverture(jour))
+          );
+          bouton.appendChild(creerCadenas());
+        } else {
+          bouton.setAttribute(
+            "aria-label",
+            "Ouvrir " + (CONFIG.nomTisma || "le défi de Tisma") + " du " + libelleDate(jour)
           );
         }
       } else if (etat === "verrouille") {
@@ -1082,14 +1112,18 @@
   function ouvrirFiche(jour) {
     var contenu = JOURS[jour] || {};
     var epreuve = estEpreuve(jour);
+    var tisma = estTisma(jour);
     var media = document.getElementById("fiche-media");
     var zoneLien = document.getElementById("fiche-lien");
 
     fiche.classList.toggle("fiche--epreuve", epreuve);
+    fiche.classList.toggle("fiche--tisma", tisma);
 
     document.getElementById("fiche-jour").textContent = epreuve
       ? CONFIG.nomEpreuve + " · " + libelleDate(jour)
-      : libelleDate(jour);
+      : tisma
+        ? (CONFIG.nomTisma || "Défi de Tisma") + " · " + libelleDate(jour)
+        : libelleDate(jour);
     document.getElementById("fiche-titre").textContent = contenu.titre || "Contenu à venir";
     remplirTexte(
       document.getElementById("fiche-texte"),
@@ -1097,7 +1131,7 @@
     );
 
     media.textContent = "";
-    var imageFiche = contenu.image || (epreuve ? CONFIG.imageEpreuve : "");
+    var imageFiche = contenu.image || (epreuve ? CONFIG.imageEpreuve : (tisma ? CONFIG.imageTisma : "")) || "";
     if (imageFiche) {
       var img = document.createElement("img");
       img.src = imageFiche;
