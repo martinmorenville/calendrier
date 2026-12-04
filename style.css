@@ -897,7 +897,6 @@ body::before {
   );
   background:
     radial-gradient(ellipse 14% 10% at 50% 0, transparent 0 100%, var(--nuit) 100% 135%, transparent 135%),
-    linear-gradient(62deg, transparent 31%, var(--griffe) 31% 35%, transparent 35% 42%, var(--griffe) 42% 46%, transparent 46% 53%, var(--griffe) 53% 57%, transparent 57%),
     linear-gradient(58deg, transparent 63%, rgba(255, 255, 255, 0.85) 63% 64%, transparent 64%),
     radial-gradient(circle at 24% 22%, #fff 0 1.5px, transparent 2.5px),
     radial-gradient(circle at 76% 62%, #fff 0 1.5px, transparent 2.5px),
