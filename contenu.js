@@ -195,7 +195,7 @@ const JOURS = {
                   { nom: "Exemple", lien: "https://www.youtube.com/watch?v=FJ0_FMItz0k" }                  
                 ]
    },
-  6:  { titre: "Défi de Tisma n°1",   texte: "Décris ici le premier défi de Tisma : les règles, le score à battre, la récompense…" },
+  6:  { titre: "Le retour au source",   texte: "Le défis de tisma est un 5 km en 45 minutes 15 points, 40 minutes 18 points, 35 minutes 20 points" },
   7:  { titre: "Jour de récup",      texte: "Dix minutes d’étirements doux (jambes, dos, épaules). Respire lentement, ne force rien." },
   8:  { titre: "Les fentes",         texte: "Débutant : 8 fentes par jambe, avec un appui à portée de main.\nIntermédiaire : 12 fentes par jambe, lentement." },
   9:  { titre: "Sauts sans corde",   texte: "Débutant : 1 minute de petits sauts sur place, comme si tu avais une corde.\nIntermédiaire : 3 séries de 45 secondes, avec 30 secondes de pause." },
