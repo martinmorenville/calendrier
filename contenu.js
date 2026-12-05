@@ -178,7 +178,7 @@ const JOURS = {
                "  - cercles des épaules \n"+
                "  - petit twist ( augmenter profondeur et vitesses progressivement ) \n"+
                "  - petit squats le plus bas possible \n\n"+
-               "L'heure de souffrir : \n 3 tour de ce circuit \n"+
+               "L'heure de souffrir : \n 2 tour de ce circuit \n"+
                "40s d'efforts 20s de repos entre chaque exos \n 2 minutes entre chaque circuits \n\n"+
                "- burpees \n"+
                "- planche côté à côté \n"+
