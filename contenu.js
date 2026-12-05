@@ -171,7 +171,7 @@ const JOURS = {
                   { nom: "Tinmar", lien: "https://www.youtube.com/watch?v=fSV2XqLWovo" }
                 ] },
   5:  { titre: "Fin du game (10 points)",         
-        texte: "C'est le week-end, c'est l'heure de soufrir, l'épreuve du jour et un circuit intense travaillant tout le corps\n\n" +
+        texte: "C'est le week-end, c'est l'heure de souffrir, l'épreuve du jour et un circuit intense travaillant tout le corps\n\n" +
                "Échauffement : \n\n"+
                "  - cercles des poignets \n"+
                "  - cercles des coudes ( contracter biceps ) \n"+
