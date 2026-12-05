@@ -190,7 +190,10 @@ const JOURS = {
                "- pompes \n"+
                "- squats (sautés si possible ) \n"+
                "- planche inversée \n\n"+
-               "Une vidéo arrive en début d'aprem midi sur ce circuit"
+               "Une vidéo arrive en début d'aprem midi sur ce circuit",
+          videos: [
+                  { nom: "Exemple", lien: "https://www.youtube.com/watch?v=FJ0_FMItz0k" }                  
+                ]
    },
   6:  { titre: "Défi de Tisma n°1",   texte: "Décris ici le premier défi de Tisma : les règles, le score à battre, la récompense…" },
   7:  { titre: "Jour de récup",      texte: "Dix minutes d’étirements doux (jambes, dos, épaules). Respire lentement, ne force rien." },
