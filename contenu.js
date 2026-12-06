@@ -56,13 +56,13 @@ const CONFIG = {
 
 const PARTICIPANTS = [
   { nom: "Matthys", points: 30, image: "images/participant1.png" },
-  { nom: "Lilian", points: 30,  image: "images/participant2.png" },
-  { nom: "Naël", points: 30,  image: "images/participant3.png" },
-  { nom: "Mathias", points: 30,  image: "images/participant4.png" },
-  { nom: "Ny-Harena", points: 30,  image: "images/participant5.png" },
-  { nom: "Edgar", points: 25,  image: "images/participant7.png" },
+  { nom: "Lilian", points: 40,  image: "images/participant2.png" },
+  { nom: "Naël", points: 40,  image: "images/participant3.png" },
+  { nom: "Mathias", points: 40,  image: "images/participant4.png" },
+  { nom: "Ny-Harena", points: 40,  image: "images/participant5.png" },
+  { nom: "Edgar", points: 35,  image: "images/participant7.png" },
   { nom: "Mattéo", points: 30,  image: "images/participant8.png" },
-  { nom: "Martin", points: 30,  image: "images/participant6.png" },
+  { nom: "Martin", points: 40,  image: "images/participant6.png" },
   { nom: "Zakari", points: 30,  image: "images/participant9.png" }
 ];
 
