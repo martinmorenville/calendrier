@@ -55,15 +55,15 @@ const CONFIG = {
    ========================================================= */
 
 const PARTICIPANTS = [
-  { nom: "Matthys", points: 60, image: "images/participant1.png" },
-  { nom: "Lilian", points: 75,  image: "images/participant2.png" },
-  { nom: "Naël", points: 75,  image: "images/participant3.png" },
-  { nom: "Mathias", points: 73,  image: "images/participant4.png" },
-  { nom: "Ny-Harena", points: 50,  image: "images/participant5.png" },
-  { nom: "Edgar", points: 65,  image: "images/participant7.png" },
+  { nom: "Matthys", points: 70, image: "images/participant1.png" },
+  { nom: "Lilian", points: 85,  image: "images/participant2.png" },
+  { nom: "Naël", points: 85,  image: "images/participant3.png" },
+  { nom: "Mathias", points: 83,  image: "images/participant4.png" },
+  { nom: "Ny-Harena", points: 60,  image: "images/participant5.png" },
+  { nom: "Edgar", points: 75,  image: "images/participant7.png" },
   { nom: "Mattéo", points: 35,  image: "images/participant8.png" },
-  { nom: "Martin", points: 75,  image: "images/participant6.png" },
-  { nom: "Zakari", points: 58,  image: "images/participant9.png" }
+  { nom: "Martin", points: 85,  image: "images/participant6.png" },
+  { nom: "Zakari", points: 68,  image: "images/participant9.png" }
 ];
 
 /* =========================================================
@@ -234,7 +234,7 @@ const JOURS = {
     7:  { titre: "Bonneteau des martyrs (10 pts)",
       texte: "Nouvelle semaine, nouveau jeu ! Cette semaine on relève doucement le niveau avec des Burpees, les règles sont simples, vous commencez avec 15 burpees et vous allez devoir trouver où est la balle parmi les 3 gobelets, si vous vous trompez alors +5 burpees, et c'est comme ça jusqu'à ce que vous ayez gagné !\n\n",
       gobelets: { base: 15, ajout: 5, melanges: 15, vitesse: 200, unite: "burpees", uniteSingulier: "burpee" } },
-    8:  { titre: "Le juste loyer (10 pts)",
+    8:  { titre: "Le juste loyer (5 pts)",
       texte: "Estime le loyer mensuel de cet appartement à partir des photos. Chaque euro d’écart ajoute une seconde de jumping jack.\n\n C'est un appartement non meublé de 2 pièces, 29m², situé à lens, dans le centre ville au 2ème étage sans acenseur et avec un système de chauffage électrique. \n\n",
       justePrix: {
         prix: 520, // à compléter avec le loyer exact en euros
