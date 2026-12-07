@@ -996,6 +996,108 @@ body::before {
   .casier--tisma::before { animation: none; }
 }
 
+/* jeu des gobelets */
+.gobelets {
+  --duree: 380ms;
+  position: relative;
+  width: min(100%, 340px);
+  height: 205px; /* de la place au-dessus : un gobelet soulevé monte d’environ 80 px */
+  margin: 0 auto 1.3rem;
+}
+
+/* la table */
+.gobelets::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -5px;
+  left: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(11, 29, 58, 0.25);
+}
+
+.gobelet {
+  position: absolute;
+  bottom: 0;
+  left: calc(4% + var(--slot, 0) * 33%);
+  width: 27%;
+  height: 120px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: default;
+  filter: drop-shadow(0 6px 4px rgba(11, 29, 58, 0.35));
+  transition: left var(--duree) ease-in-out, transform var(--duree) ease-in-out;
+}
+
+.gobelet:not(:disabled) { cursor: pointer; }
+
+.gobelet:focus-visible {
+  outline: 3px solid var(--rouge);
+  outline-offset: 5px;
+}
+
+/* le gobelet retourné : large en bas, rayure blanche, comme un gobelet de fête */
+.verre {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  clip-path: polygon(12% 0, 88% 0, 100% 100%, 0 100%);
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.22), transparent 28%),
+    linear-gradient(0deg, rgba(255, 255, 255, 0.55) 0 7%, transparent 7%),
+    linear-gradient(0deg, transparent 0 40%, #fff 40% 54%, transparent 54%),
+    linear-gradient(90deg, #8f1220, var(--rouge) 28%, #e63a4b 52%, var(--rouge) 76%, #8f1220);
+  transition: transform 0.3s ease;
+}
+
+.gobelet--leve .verre { transform: translateY(-64%) rotate(-7deg); }
+
+.gobelet:not(:disabled):hover .verre { transform: translateY(-8px); }
+
+.gobelet--rate .verre { opacity: 0.75; }
+
+.gobelet--devant  { z-index: 3; transform: translateY(14px) scale(1.08); }
+.gobelet--derriere { z-index: 1; transform: translateY(-10px) scale(0.93); }
+
+/* la balle : une balle de tennis, cachée sous le gobelet */
+.balle {
+  position: absolute;
+  bottom: 7px;
+  left: 50%;
+  z-index: 1;
+  display: none;
+  width: 34px;
+  height: 34px;
+  margin-left: -17px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f6ff9a, #d4ee35 50%, #a6bd10);
+  box-shadow: 0 3px 3px rgba(11, 29, 58, 0.35);
+}
+
+.balle::before,
+.balle::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  width: 90%;
+  height: 140%;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  border-radius: 50%;
+}
+
+.balle::before { left: -65%; }
+.balle::after  { left: 75%; }
+
+.gobelet--avec-balle .balle { display: block; }
+
+@media (prefers-reduced-motion: reduce) {
+  .gobelet,
+  .verre { transition: none; }
+}
+
 /* mot cliquable dans le texte d’une case */
 .lien-texte {
   color: var(--rouge-sombre);

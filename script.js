@@ -9,6 +9,7 @@
   var fiche = document.getElementById("fiche");
   var statut = document.getElementById("statut");
   var derniereCase = null;
+  var gobeletsEnCours = null; // arrête les animations du jeu des gobelets (si on ferme la fenêtre)
   var chronoEnCours = null; // arrête le chrono de la fenêtre ouverte (si on la ferme en plein jeu)
 
   document.getElementById("titre").textContent = CONFIG.titre;
@@ -588,6 +589,8 @@
     if (!(base > 0)) base = 1;
     var facteur = Number(config.facteur);
     if (!(facteur > 1)) facteur = 2;
+    var ajout = Number(config.ajout); // « ajout » : on ajoute ce nombre à chaque erreur au lieu de multiplier
+    if (!(ajout > 0)) ajout = 0;
     var sansAnimation = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var cle = CLE_STOCKAGE + "-piece-" + jour;
     var enCours = false;
@@ -615,7 +618,9 @@
 
     function enjeu() {
       var erreurs = essais.filter(function (e) { return e[0] !== e[1]; }).length;
-      return Math.round(base * Math.pow(facteur, erreurs));
+      return ajout > 0
+        ? Math.round(base + ajout * erreurs)
+        : Math.round(base * Math.pow(facteur, erreurs));
     }
 
     var piece = document.createElement("div");
@@ -697,7 +702,8 @@
           annonce.textContent = "Gagné ! C’était " + nom + ". Tu fais " + quantite(enjeu()) + " !";
         } else {
           annonce.textContent = "Raté, c’était " + nom + ". " +
-            (facteur === 2 ? "Ça double" : "Ça fait ×" + facteur) + " : " + quantite(enjeu()) + ".";
+            (ajout > 0 ? "On ajoute " + ajout.toLocaleString("fr-FR") : (facteur === 2 ? "Ça double" : "Ça fait ×" + facteur)) +
+            " : " + quantite(enjeu()) + ".";
         }
         mettreAJour();
       }
@@ -955,6 +961,245 @@
     }
   }
 
+  /* ---------- Jeu des gobelets ----------
+     Une balle cachée sous l’un des 3 gobelets, qui sont mélangés sous les yeux du joueur : il doit
+     retrouver la balle. Chaque raté double (ou multiplie par « facteur ») le nombre de départ, et il
+     rejoue jusqu’à la trouver. Réglé dans contenu.js (champ « gobelets » d’un jour) :
+     base, facteur, melanges, vitesse, unite. */
+  function afficherGobelets(jour, contenu) {
+    var zone = document.getElementById("fiche-gobelets");
+    zone.textContent = "";
+    if (gobeletsEnCours) gobeletsEnCours();
+    gobeletsEnCours = null;
+    var config = contenu.gobelets;
+    zone.hidden = !config;
+    if (!config) return;
+
+    var base = Number(config.base);
+    if (!(base > 0)) base = 1;
+    var facteur = Number(config.facteur);
+    if (!(facteur > 1)) facteur = 2;
+    // « ajout » : à chaque raté on AJOUTE ce nombre (au lieu de multiplier par « facteur »)
+    var ajout = Number(config.ajout);
+    if (!(ajout > 0)) ajout = 0;
+    var melanges = Math.round(Number(config.melanges));
+    if (!(melanges >= 1)) melanges = 7;
+    var vitesse = Number(config.vitesse);
+    if (!(vitesse >= 150)) vitesse = 450;
+    var sansAnimation = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (sansAnimation) vitesse = Math.max(vitesse, 700); // sans glissement, plus de temps pour suivre
+    var cle = CLE_STOCKAGE + "-gobelets-" + jour;
+
+    var minuteurs = [];
+    var slots = [0, 1, 2]; // slots[i] = emplacement du gobelet i (0 = à gauche)
+    var balle = 0;         // numéro du gobelet qui cache la balle
+    var phase = "repos";   // "repos", "melange", "choix" ou "fini"
+
+    // « burpees », ou « burpee » pour 1 si uniteSingulier est renseigné
+    function quantite(nombre) {
+      var mot = nombre === 1 && config.uniteSingulier ? config.uniteSingulier : config.unite;
+      return nombre.toLocaleString("fr-FR") + (mot ? " " + mot : "");
+    }
+
+    // essais déjà joués : 0 = raté, 1 = balle trouvée (gardés dans le navigateur)
+    var essais = [];
+    lireListe(cle).some(function (v) {
+      if (v !== 0 && v !== 1) return false;
+      essais.push(v);
+      return v === 1; // la partie s’arrête dès que la balle est trouvée
+    });
+
+    function gagne() {
+      return essais.length > 0 && essais[essais.length - 1] === 1;
+    }
+
+    function enjeu() {
+      var rates = essais.filter(function (v) { return v === 0; }).length;
+      return ajout > 0
+        ? Math.round(base + ajout * rates)
+        : Math.round(base * Math.pow(facteur, rates));
+    }
+
+    function attendre(ms, fonction) {
+      minuteurs.push(setTimeout(fonction, ms));
+    }
+
+    function arreter() {
+      minuteurs.forEach(clearTimeout);
+      minuteurs = [];
+    }
+    gobeletsEnCours = arreter;
+
+    var montant = document.createElement("p");
+    montant.className = "piece-enjeu";
+
+    var plateau = document.createElement("div");
+    plateau.className = "gobelets";
+    plateau.setAttribute("role", "group");
+    plateau.setAttribute("aria-label", "Les trois gobelets");
+    plateau.style.setProperty("--duree", sansAnimation ? "0ms" : Math.round(vitesse * 0.85) + "ms");
+
+    var gobelets = [0, 1, 2].map(function (i) {
+      var g = document.createElement("button");
+      g.type = "button";
+      g.className = "gobelet";
+      g.disabled = true;
+      var ballon = document.createElement("span");
+      ballon.className = "balle";
+      var verre = document.createElement("span");
+      verre.className = "verre";
+      verre.setAttribute("aria-hidden", "true");
+      g.appendChild(ballon);
+      g.appendChild(verre);
+      g.addEventListener("click", function () { choisir(i); });
+      plateau.appendChild(g);
+      return g;
+    });
+
+    var annonce = document.createElement("p");
+    annonce.className = "de-annonce";
+    annonce.setAttribute("role", "status");
+
+    var bouton = document.createElement("button");
+    bouton.type = "button";
+    bouton.className = "de-bouton";
+    bouton.addEventListener("click", manche);
+
+    var historique = document.createElement("ol");
+    historique.className = "de-historique";
+
+    function placer() {
+      gobelets.forEach(function (g, i) {
+        g.style.setProperty("--slot", slots[i]);
+        g.setAttribute("aria-label", "Gobelet " + (slots[i] + 1) + " sur 3");
+      });
+    }
+
+    function mettreAJour() {
+      var termine = gagne();
+      montant.textContent = (termine ? "À faire : " : "En jeu : ") + quantite(enjeu());
+      montant.classList.toggle("piece-enjeu--final", termine);
+
+      historique.textContent = "";
+      essais.forEach(function (v, index) {
+        var ligne = document.createElement("li");
+        ligne.textContent = "Essai " + (index + 1) + " : " + (v ? "balle trouvée !" : "raté");
+        historique.appendChild(ligne);
+      });
+
+      bouton.hidden = termine || phase === "melange" || phase === "choix";
+      bouton.textContent = essais.length ? "Rejouer" : "Commencer";
+    }
+
+    // une manche : on montre la balle, on couvre, on mélange, puis le joueur choisit
+    function manche() {
+      if (gagne() || phase === "melange" || phase === "choix") return;
+      arreter();
+      phase = "melange";
+      balle = Math.floor(Math.random() * 3);
+      gobelets.forEach(function (g, i) {
+        g.disabled = true;
+        g.classList.remove("gobelet--leve", "gobelet--rate");
+        g.classList.toggle("gobelet--avec-balle", i === balle);
+      });
+      annonce.textContent = "Regarde bien où est la balle…";
+      mettreAJour();
+      attendre(250, function () { gobelets[balle].classList.add("gobelet--leve"); });
+      attendre(1500, function () { gobelets[balle].classList.remove("gobelet--leve"); });
+      attendre(2100, function () { melanger(0); });
+    }
+
+    // un échange : deux gobelets changent de place, l’un passe devant et l’autre derrière
+    function melanger(k) {
+      if (k >= melanges) {
+        attendre(Math.round(vitesse * 0.6), ouvrirChoix);
+        return;
+      }
+      var a = Math.floor(Math.random() * 3);
+      var b = (a + 1 + Math.floor(Math.random() * 2)) % 3; // un autre emplacement que a
+      var ga = slots.indexOf(a);
+      var gb = slots.indexOf(b);
+      slots[ga] = b;
+      slots[gb] = a;
+      gobelets[ga].classList.add("gobelet--devant");
+      gobelets[gb].classList.add("gobelet--derriere");
+      placer();
+      attendre(vitesse, function () {
+        gobelets[ga].classList.remove("gobelet--devant");
+        gobelets[gb].classList.remove("gobelet--derriere");
+        melanger(k + 1);
+      });
+    }
+
+    function ouvrirChoix() {
+      phase = "choix";
+      // l’ordre dans la page suit l’ordre visuel (gauche -> droite) : utile au clavier
+      [0, 1, 2]
+        .sort(function (x, y) { return slots[x] - slots[y]; })
+        .forEach(function (i) { plateau.appendChild(gobelets[i]); });
+      gobelets.forEach(function (g) { g.disabled = false; });
+      annonce.textContent = "Où est la balle ? Clique sur un gobelet.";
+      mettreAJour();
+    }
+
+    function choisir(i) {
+      if (phase !== "choix") return;
+      var trouve = i === balle;
+      phase = trouve ? "fini" : "repos";
+      essais.push(trouve ? 1 : 0);
+      ecrireListe(cle, essais); // enregistré tout de suite : fermer la fenêtre n’annule pas l’essai
+      gobelets.forEach(function (g) { g.disabled = true; });
+      gobelets[i].classList.add("gobelet--leve");
+      if (trouve) {
+        annonce.textContent = "Trouvé ! Tu fais " + quantite(enjeu()) + " !";
+      } else {
+        gobelets[i].classList.add("gobelet--rate");
+        attendre(700, function () { gobelets[balle].classList.add("gobelet--leve"); }); // on montre où elle était
+        annonce.textContent = "Raté, la balle était sous un autre gobelet. " +
+          (ajout > 0 ? "On ajoute " + ajout.toLocaleString("fr-FR") : (facteur === 2 ? "Ça double" : "Ça fait ×" + facteur)) +
+          " : " + quantite(enjeu()) + ".";
+      }
+      mettreAJour();
+    }
+
+    placer();
+    if (gagne()) {
+      phase = "fini";
+      annonce.textContent = "Balle trouvée ! Tu fais " + quantite(enjeu()) + ".";
+    }
+    mettreAJour();
+
+    zone.appendChild(montant);
+    zone.appendChild(plateau);
+    zone.appendChild(annonce);
+    zone.appendChild(bouton);
+    zone.appendChild(historique);
+
+    // en mode test (?test=…), un lien permet de recommencer la partie
+    if (modeTest) {
+      var remise = document.createElement("button");
+      remise.type = "button";
+      remise.className = "de-reset";
+      remise.textContent = "Remettre les gobelets à zéro (mode test)";
+      remise.addEventListener("click", function () {
+        if (phase === "melange") return;
+        arreter();
+        essais.length = 0;
+        ecrireListe(cle, essais);
+        slots = [0, 1, 2];
+        placer();
+        phase = "repos";
+        annonce.textContent = "";
+        gobelets.forEach(function (g) {
+          g.disabled = true;
+          g.classList.remove("gobelet--leve", "gobelet--rate", "gobelet--avec-balle");
+        });
+        mettreAJour();
+      });
+      zone.appendChild(remise);
+    }
+  }
+
   /* ---------- Vidéos YouTube des participants ---------- */
   function trouverParticipant(nom) {
     var cle = String(nom || "").trim().toLowerCase();
@@ -1153,6 +1398,7 @@
     afficherDe(jour, contenu);
     afficherPiece(jour, contenu);
     afficherChrono(jour, contenu);
+    afficherGobelets(jour, contenu);
     afficherVideos(contenu);
 
     fiche.showModal();
@@ -1190,6 +1436,7 @@
 
   fiche.addEventListener("close", function () {
     if (chronoEnCours) chronoEnCours(); // fermer la fenêtre pendant le chrono = l’arrêter
+    if (gobeletsEnCours) gobeletsEnCours(); // et couper les animations des gobelets
     document.getElementById("fiche-videos").textContent = ""; // arrête une vidéo en cours
     afficher();
     // le tableau est redessiné : on rend le focus à la case qu’on vient de fermer

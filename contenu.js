@@ -55,15 +55,15 @@ const CONFIG = {
    ========================================================= */
 
 const PARTICIPANTS = [
-  { nom: "Matthys", points: 30, image: "images/participant1.png" },
-  { nom: "Lilian", points: 40,  image: "images/participant2.png" },
-  { nom: "Naël", points: 40,  image: "images/participant3.png" },
-  { nom: "Mathias", points: 40,  image: "images/participant4.png" },
-  { nom: "Ny-Harena", points: 40,  image: "images/participant5.png" },
-  { nom: "Edgar", points: 35,  image: "images/participant7.png" },
-  { nom: "Mattéo", points: 30,  image: "images/participant8.png" },
-  { nom: "Martin", points: 40,  image: "images/participant6.png" },
-  { nom: "Zakari", points: 30,  image: "images/participant9.png" }
+  { nom: "Matthys", points: 60, image: "images/participant1.png" },
+  { nom: "Lilian", points: 75,  image: "images/participant2.png" },
+  { nom: "Naël", points: 75,  image: "images/participant3.png" },
+  { nom: "Mathias", points: 73,  image: "images/participant4.png" },
+  { nom: "Ny-Harena", points: 50,  image: "images/participant5.png" },
+  { nom: "Edgar", points: 65,  image: "images/participant7.png" },
+  { nom: "Mattéo", points: 35,  image: "images/participant8.png" },
+  { nom: "Martin", points: 75,  image: "images/participant6.png" },
+  { nom: "Zakari", points: 58,  image: "images/participant9.png" }
 ];
 
 /* =========================================================
@@ -124,6 +124,20 @@ const PARTICIPANTS = [
               · libelle  : (facultatif) mots affichés après le résultat, ex. "de gainage"
               Une seule partie par joueur : le résultat est gardé dans le navigateur. Fermer la
               fenêtre pendant que le chrono tourne l’arrête (et compte comme essai).
+   - gobelets : (facultatif) le jeu des gobelets : une balle est cachée sous l’un des 3 gobelets, qui
+              sont mélangés sous les yeux du joueur. Il doit retrouver la balle ; chaque raté double
+              le nombre de départ, et il rejoue jusqu’à la trouver. Exemple :
+                gobelets: { base: 10, melanges: 7, vitesse: 450, unite: "burpees", uniteSingulier: "burpee" }
+              · base     : le nombre de départ (base 10 -> 10, 20, 40… à chaque raté)
+              · facteur  : (facultatif) par combien le nombre est multiplié à chaque raté
+                           (2 par défaut = il double ; 3 = il triple…)
+              · melanges : le nombre d’échanges de gobelets à chaque manche (7 par défaut).
+                           Plus il y en a, plus c’est difficile.
+              · vitesse  : la durée d’un échange, en millisecondes (450 par défaut, 150 au minimum).
+                           Plus c’est petit, plus c’est rapide, donc difficile.
+              · unite, uniteSingulier : le mot affiché après le nombre ("burpees" / "burpee")
+              Les essais sont gardés dans le navigateur : fermer la fenêtre en pleine manche ne compte
+              pas, mais un gobelet choisi est définitif.
    - videos : (facultatif) les vidéos YouTube des participants, affichées sous le texte
               quand la case est ouverte. Exemple :
                 videos: [
@@ -202,8 +216,8 @@ const JOURS = {
                "5 km en moins de 35 min = 20 points\n\n" +
                " Et pour ce défi nous souhaitons une preuve, un screen de votre strava, bonne course à tous !"},
   7:  { titre: "Bonneteau des martyrs (10 pts)",      
-        texte: "Nouvelle semaine, nouveau jeu ! Cette semaine on relève doucement le niveau avec des Burpees, les règles sont simples, vous commencez avec 15 burpees et vous allez devoir trouver où est la balle parmi les 3 gobelets, si vous vous trompez alors +5 burpees, et c'est comme ça jusqu'à ce que vous ayez gagné !\n\n" +
-               "Le jeu arrivera dans la matiné vous inquiétez pas."},
+        texte: "Nouvelle semaine, nouveau jeu ! Cette semaine on relève doucement le niveau avec des Burpees, les règles sont simples, vous commencez avec 15 burpees et vous allez devoir trouver où est la balle parmi les 3 gobelets, si vous vous trompez alors +5 burpees, et c'est comme ça jusqu'à ce que vous ayez gagné !\n\n",
+        gobelets: { base: 15, ajout: 5, melanges: 15, vitesse: 200, unite: "burpees", uniteSingulier: "burpee" } },
   8:  { titre: "Les fentes",         texte: "Débutant : 8 fentes par jambe, avec un appui à portée de main.\nIntermédiaire : 12 fentes par jambe, lentement." },
   9:  { titre: "Sauts sans corde",   texte: "Débutant : 1 minute de petits sauts sur place, comme si tu avais une corde.\nIntermédiaire : 3 séries de 45 secondes, avec 30 secondes de pause." },
   10: { titre: "Les escaliers",      texte: "Prends les escaliers toute la journée.\nIntermédiaire : monte-les 3 fois d’affilée, à bon rythme. Pas d’escalier ? 30 montées de genoux." },
