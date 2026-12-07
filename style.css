@@ -1085,6 +1085,8 @@ body::before {
   margin: 0 0 1rem;
 }
 
+.juste-prix-formulaire[hidden] { display: none; }
+
 .juste-prix-formulaire label { font-weight: 600; text-align: center; }
 
 .juste-prix-formulaire input {

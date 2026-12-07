@@ -1284,6 +1284,8 @@
     function afficherResultat(estimation) {
       var ecart = Math.abs(estimation - prix);
       var secondes = secondesBase + Math.round(ecart * secondesParEuro);
+      saisie.disabled = true;
+      valider.disabled = true;
       formulaire.hidden = true;
       annonce.textContent = ecart === 0
         ? "Bravo, tu as trouvé le juste prix !"
@@ -1302,9 +1304,11 @@
 
     formulaire.addEventListener("submit", function (evenement) {
       evenement.preventDefault();
+      if (formulaire.dataset.valide === "oui") return;
       if (saisie.value === "") return;
       var estimation = Number(saisie.value);
       if (!isFinite(estimation) || estimation < 0) return;
+      formulaire.dataset.valide = "oui";
       ecrireListe(cle, [estimation]);
       afficherResultat(estimation);
     });
@@ -1329,7 +1333,10 @@
       remise.textContent = "Réinitialiser le juste loyer (mode test)";
       remise.addEventListener("click", function () {
         ecrireListe(cle, []);
+        delete formulaire.dataset.valide;
         saisie.value = "";
+        saisie.disabled = false;
+        valider.disabled = false;
         formulaire.hidden = false;
         annonce.textContent = "";
         resultat.hidden = true;
