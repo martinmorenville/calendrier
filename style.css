@@ -1061,6 +1061,52 @@ body::before {
 .gobelet--devant  { z-index: 3; transform: translateY(14px) scale(1.08); }
 .gobelet--derriere { z-index: 1; transform: translateY(-10px) scale(0.93); }
 
+/* jeu du juste loyer */
+.juste-prix-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.65rem;
+  margin: 0 0 1rem;
+}
+
+.juste-prix-photos img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 6px;
+  background: rgba(11, 29, 58, 0.12);
+  object-fit: cover;
+}
+
+.juste-prix-formulaire {
+  display: grid;
+  justify-items: center;
+  gap: 0.65rem;
+  margin: 0 0 1rem;
+}
+
+.juste-prix-formulaire label { font-weight: 600; text-align: center; }
+
+.juste-prix-formulaire input {
+  width: min(100%, 18rem);
+  padding: 0.65rem 0.8rem;
+  border: 2px solid #9aacc0;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--encre);
+  font: inherit;
+}
+
+.juste-prix-formulaire input:focus-visible {
+  outline: 3px solid var(--or);
+  outline-offset: 2px;
+}
+
+.juste-prix-resultat {
+  margin: 0 0 0.6rem;
+  text-align: center;
+}
+
 /* la balle : une balle de tennis, cachée sous le gobelet */
 .balle {
   position: absolute;

@@ -138,6 +138,22 @@ const PARTICIPANTS = [
               · unite, uniteSingulier : le mot affiché après le nombre ("burpees" / "burpee")
               Les essais sont gardés dans le navigateur : fermer la fenêtre en pleine manche ne compte
               pas, mais un gobelet choisi est définitif.
+   - justePrix : (facultatif) le joueur estime un loyer à partir des photos. Chaque euro d’écart
+                 ajoute des secondes de sport. Exemple :
+                   justePrix: {
+                     prix: 850,
+                     photos: ["images/appartement-1.jpg", "images/appartement-2.jpg"],
+                     secondesBase: 60,
+                     secondesParEuro: 1,
+                     unite: "secondes de jumping jacks",
+                     uniteSingulier: "seconde de jumping jack"
+                   }
+                 · prix : loyer mensuel exact en euros (reste caché avant la validation)
+                 · photos : chemins des images à déposer dans le dossier images/
+                 · secondesBase : temps d’exercice minimum, même si le prix est trouvé (0 par défaut)
+                 · secondesParEuro : secondes ajoutées par euro d’écart (1 par défaut)
+                 · unite, uniteSingulier : exercice et unités affichés pour le résultat
+                 Une seule estimation par navigateur ; le résultat est mémorisé.
    - videos : (facultatif) les vidéos YouTube des participants, affichées sous le texte
               quand la case est ouverte. Exemple :
                 videos: [
@@ -215,10 +231,19 @@ const JOURS = {
                "5 km en moins de 40 min = 18 points\n" +
                "5 km en moins de 35 min = 20 points\n\n" +
                " Et pour ce défi nous souhaitons une preuve, un screen de votre strava, bonne course à tous !"},
-  7:  { titre: "Bonneteau des martyrs (10 pts)",      
-        texte: "Nouvelle semaine, nouveau jeu ! Cette semaine on relève doucement le niveau avec des Burpees, les règles sont simples, vous commencez avec 15 burpees et vous allez devoir trouver où est la balle parmi les 3 gobelets, si vous vous trompez alors +5 burpees, et c'est comme ça jusqu'à ce que vous ayez gagné !\n\n",
-        gobelets: { base: 15, ajout: 5, melanges: 15, vitesse: 200, unite: "burpees", uniteSingulier: "burpee" } },
-  8:  { titre: "Les fentes",         texte: "Débutant : 8 fentes par jambe, avec un appui à portée de main.\nIntermédiaire : 12 fentes par jambe, lentement." },
+    7:  { titre: "Bonneteau des martyrs (10 pts)",
+      texte: "Nouvelle semaine, nouveau jeu ! Cette semaine on relève doucement le niveau avec des Burpees, les règles sont simples, vous commencez avec 15 burpees et vous allez devoir trouver où est la balle parmi les 3 gobelets, si vous vous trompez alors +5 burpees, et c'est comme ça jusqu'à ce que vous ayez gagné !\n\n",
+      gobelets: { base: 15, ajout: 5, melanges: 15, vitesse: 200, unite: "burpees", uniteSingulier: "burpee" } },
+    8:  { titre: "Le juste loyer (10 pts)",
+      texte: "Estime le loyer mensuel de cet appartement à partir des photos. Chaque euro d’écart ajoute une seconde de jumping jack.\n\n C'est un appartement non meublé de 2 pièces, 29m², situé à lens, dans le centre ville au 2ème étage sans acenseur et avec un système de chauffage électrique. \n\n",
+      justePrix: {
+        prix: 520, // à compléter avec le loyer exact en euros
+        photos: ["images/appartement-1.jpg","images/appartement-2.jpg", "images/appartement-3.jpg", "images/appartement-4.jpg", "images/appartement-5.jpg", "images/appartement-6.jpg"], // ajoute ici les chemins des photos, ex. "images/appartement-1.jpg"
+        secondesBase: 90,
+        secondesParEuro: 1,
+        unite: "secondes de jumping jacks",
+        uniteSingulier: "seconde de jumping jack"
+      } },
   9:  { titre: "Sauts sans corde",   texte: "Débutant : 1 minute de petits sauts sur place, comme si tu avais une corde.\nIntermédiaire : 3 séries de 45 secondes, avec 30 secondes de pause." },
   10: { titre: "Les escaliers",      texte: "Prends les escaliers toute la journée.\nIntermédiaire : monte-les 3 fois d’affilée, à bon rythme. Pas d’escalier ? 30 montées de genoux." },
   11: { titre: "Le pont fessier",    texte: "Allongé sur le dos, pieds au sol.\nDébutant : 10 ponts.\nIntermédiaire : 15 ponts, avec 2 secondes de pause en haut." },

@@ -1200,6 +1200,145 @@
     }
   }
 
+  /* ---------- Jeu du juste loyer ----------
+     Le joueur estime le loyer mensuel d’après les photos. Chaque euro d’écart ajoute
+     le nombre de secondes configuré dans contenu.js. */
+  function afficherJustePrix(jour, contenu) {
+    var zone = document.getElementById("fiche-juste-prix");
+    zone.textContent = "";
+    zone.hidden = true;
+
+    var config = contenu.justePrix;
+    if (!config || config.prix === null || config.prix === undefined || config.prix === "") return;
+
+    var prix = Number(config.prix);
+    var photos = Array.isArray(config.photos) ? config.photos.filter(function (photo) {
+      return typeof photo === "string" && photo.trim();
+    }) : [];
+    if (!isFinite(prix) || prix < 0 || !photos.length) return;
+    prix = Math.round(prix);
+
+    var secondesParEuro = Number(config.secondesParEuro);
+    if (!(secondesParEuro >= 0)) secondesParEuro = 1;
+    var secondesBase = Number(config.secondesBase);
+    if (!(secondesBase >= 0)) secondesBase = 0;
+    var unite = config.unite || "secondes de sport";
+    var uniteSingulier = config.uniteSingulier || unite;
+    var cle = CLE_STOCKAGE + "-juste-prix-" + jour;
+
+    var galerie = document.createElement("div");
+    galerie.className = "juste-prix-photos";
+    photos.forEach(function (photo, index) {
+      var image = document.createElement("img");
+      image.src = photo;
+      image.alt = "Photo " + (index + 1) + " de l’appartement";
+      image.loading = "lazy";
+      image.decoding = "async";
+      image.addEventListener("error", function () { image.remove(); });
+      galerie.appendChild(image);
+    });
+
+    var aide = document.createElement("p");
+    aide.className = "chrono-cible";
+    aide.textContent = "Tu pars avec " + secondesBase.toLocaleString("fr-FR") + " " +
+      (secondesBase === 1 ? uniteSingulier : unite) + ". Chaque euro d’écart ajoute " +
+      secondesParEuro.toLocaleString("fr-FR") + " " +
+      (secondesParEuro === 1 ? uniteSingulier : unite) + ".";
+
+    var formulaire = document.createElement("form");
+    formulaire.className = "juste-prix-formulaire";
+
+    var etiquette = document.createElement("label");
+    etiquette.htmlFor = "juste-prix-estimation-" + jour;
+    etiquette.textContent = "À ton avis, quel est le loyer mensuel ?";
+
+    var saisie = document.createElement("input");
+    saisie.id = etiquette.htmlFor;
+    saisie.type = "number";
+    saisie.min = "0";
+    saisie.step = "1";
+    saisie.inputMode = "numeric";
+    saisie.required = true;
+    saisie.setAttribute("aria-label", "Estimation du loyer en euros");
+
+    var valider = document.createElement("button");
+    valider.type = "submit";
+    valider.className = "de-bouton";
+    valider.textContent = "Valider mon estimation";
+
+    var annonce = document.createElement("p");
+    annonce.className = "de-annonce";
+    annonce.setAttribute("role", "status");
+
+    var resultat = document.createElement("p");
+    resultat.className = "juste-prix-resultat";
+    resultat.setAttribute("role", "status");
+
+    var montant = document.createElement("p");
+    montant.className = "piece-enjeu piece-enjeu--final";
+
+    function formaterEuros(nombre) {
+      return nombre.toLocaleString("fr-FR") + " €";
+    }
+
+    function afficherResultat(estimation) {
+      var ecart = Math.abs(estimation - prix);
+      var secondes = secondesBase + Math.round(ecart * secondesParEuro);
+      formulaire.hidden = true;
+      annonce.textContent = ecart === 0
+        ? "Bravo, tu as trouvé le juste prix !"
+        : "Écart avec le juste prix : " + formaterEuros(ecart) + ".";
+      resultat.textContent = "Loyer réel : " + formaterEuros(prix) +
+        " · Ton estimation : " + formaterEuros(estimation);
+      montant.textContent = "À faire : " + secondes.toLocaleString("fr-FR") + " " +
+        (secondes === 1 ? uniteSingulier : unite);
+      resultat.hidden = false;
+      montant.hidden = false;
+    }
+
+    formulaire.appendChild(etiquette);
+    formulaire.appendChild(saisie);
+    formulaire.appendChild(valider);
+
+    formulaire.addEventListener("submit", function (evenement) {
+      evenement.preventDefault();
+      if (saisie.value === "") return;
+      var estimation = Number(saisie.value);
+      if (!isFinite(estimation) || estimation < 0) return;
+      ecrireListe(cle, [estimation]);
+      afficherResultat(estimation);
+    });
+
+    zone.appendChild(galerie);
+    zone.appendChild(aide);
+    zone.appendChild(formulaire);
+    zone.appendChild(annonce);
+    zone.appendChild(resultat);
+    zone.appendChild(montant);
+    zone.hidden = false;
+
+    var essaisSauves = lireListe(cle).filter(function (estimation) {
+      return typeof estimation === "number" && isFinite(estimation) && estimation >= 0;
+    });
+    if (essaisSauves.length) afficherResultat(essaisSauves[0]);
+
+    if (modeTest) {
+      var remise = document.createElement("button");
+      remise.type = "button";
+      remise.className = "de-reset";
+      remise.textContent = "Réinitialiser le juste loyer (mode test)";
+      remise.addEventListener("click", function () {
+        ecrireListe(cle, []);
+        saisie.value = "";
+        formulaire.hidden = false;
+        annonce.textContent = "";
+        resultat.hidden = true;
+        montant.hidden = true;
+      });
+      zone.appendChild(remise);
+    }
+  }
+
   /* ---------- Vidéos YouTube des participants ---------- */
   function trouverParticipant(nom) {
     var cle = String(nom || "").trim().toLowerCase();
@@ -1399,6 +1538,7 @@
     afficherPiece(jour, contenu);
     afficherChrono(jour, contenu);
     afficherGobelets(jour, contenu);
+    afficherJustePrix(jour, contenu);
     afficherVideos(contenu);
 
     fiche.showModal();
