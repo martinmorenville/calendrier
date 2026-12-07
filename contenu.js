@@ -201,7 +201,9 @@ const JOURS = {
                "5 km en moins de 40 min = 18 points\n" +
                "5 km en moins de 35 min = 20 points\n\n" +
                " Et pour ce défi nous souhaitons une preuve, un screen de votre strava, bonne course à tous !"},
-  7:  { titre: "Jour de récup",      texte: "Dix minutes d’étirements doux (jambes, dos, épaules). Respire lentement, ne force rien." },
+  7:  { titre: "Bonneteau des martyrs (10 pts)",      
+        texte: "Nouvelle semaine, nouveau jeu ! Cette semaine on relève doucement le niveau avec des Burpees, les règles sont simples, vous commencez avec 15 burpees et vous allez devoir trouver où est la balle parmi les 3 gobelets, si vous vous trompez alors +5 burpees, et c'est comme ça jusqu'à ce que vous ayez gagné !\n\n" +
+               "Le jeu arrivera dans la matiné vous inquiétez pas."},
   8:  { titre: "Les fentes",         texte: "Débutant : 8 fentes par jambe, avec un appui à portée de main.\nIntermédiaire : 12 fentes par jambe, lentement." },
   9:  { titre: "Sauts sans corde",   texte: "Débutant : 1 minute de petits sauts sur place, comme si tu avais une corde.\nIntermédiaire : 3 séries de 45 secondes, avec 30 secondes de pause." },
   10: { titre: "Les escaliers",      texte: "Prends les escaliers toute la journée.\nIntermédiaire : monte-les 3 fois d’affilée, à bon rythme. Pas d’escalier ? 30 montées de genoux." },
