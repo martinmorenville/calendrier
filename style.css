@@ -1495,3 +1495,21 @@ body::before {
 }
 
 .dino-touche:hover:not(:disabled) { background: var(--rouge-sombre); }
+
+/* pendant qu'une fenêtre est ouverte (ex. le jeu du dino), le décor derrière est mis en pause :
+   les ombres lumineuses et les flammes animées forcent le téléphone à tout redessiner à chaque image */
+html.fiche-ouverte .guirlande,
+html.fiche-ouverte .guirlande::before,
+html.fiche-ouverte .guirlande::after,
+html.fiche-ouverte .grille,
+html.fiche-ouverte .grille *,
+html.fiche-ouverte .grille *::before,
+html.fiche-ouverte .grille *::after {
+  animation-play-state: paused !important;
+}
+
+.dino-canvas,
+.dino-touche {
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}

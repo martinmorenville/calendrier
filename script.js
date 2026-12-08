@@ -1439,8 +1439,10 @@
     var retraitEnBase = retrait / facteurUnites(unite, retraitUnite);
     var decimales = Math.min(6, Math.max(2, Math.ceil(-Math.log10(retraitEnBase) - 1e-9)));
 
+    // le formateur est créé une seule fois : toLocaleString en recrée un à chaque appel (lent sur téléphone)
+    var formatNombre = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: decimales });
     function nombre(n) {
-      return n.toLocaleString("fr-FR", { maximumFractionDigits: decimales });
+      return formatNombre.format(n);
     }
 
     // « 10 km », ou « 1 km » si uniteSingulier est renseigné
@@ -1518,6 +1520,26 @@
     canvas.setAttribute("aria-label", "Jeu du dinosaure : saute par-dessus les sapins");
     var ctx = canvas.getContext("2d");
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+
+    // décor fixe (ciel, lune, sol) dessiné une seule fois, puis recopié à chaque image
+    var decor = document.createElement("canvas");
+    decor.width = L * ratio;
+    decor.height = H * ratio;
+    var dctx = decor.getContext("2d");
+    dctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    var fond = dctx.createLinearGradient(0, 0, 0, SOL);
+    fond.addColorStop(0, C.nuit);
+    fond.addColorStop(1, C.glace);
+    dctx.fillStyle = fond;
+    dctx.fillRect(0, 0, L, H);
+    dctx.fillStyle = C.argent;
+    dctx.beginPath();
+    dctx.arc(L - 70, 44, 13, 0, Math.PI * 2);
+    dctx.fill();
+    dctx.fillStyle = C.neige;
+    dctx.fillRect(0, SOL, L, H - SOL);
+    dctx.fillStyle = C.argent;
+    dctx.fillRect(0, SOL, L, 2);
 
     var aide = document.createElement("p");
     aide.className = "dino-aide";
@@ -1648,68 +1670,67 @@
       return texte;
     }
 
+    var POLICE_HUD = "italic 800 24px 'Barlow Condensed', 'Arial Narrow', sans-serif";
+    var POLICE_TITRE = "italic 800 46px 'Barlow Condensed', 'Arial Narrow', sans-serif";
+    var POLICE_SOUS_TITRE = "italic 800 26px 'Barlow Condensed', 'Arial Narrow', sans-serif";
+
     function dessiner() {
       var p = partie;
-      var fond = ctx.createLinearGradient(0, 0, 0, SOL);
-      fond.addColorStop(0, C.nuit);
-      fond.addColorStop(1, C.glace);
-      ctx.fillStyle = fond;
-      ctx.fillRect(0, 0, L, H);
-
-      ctx.fillStyle = C.argent; // lune
-      ctx.beginPath();
-      ctx.arc(L - 70, 44, 13, 0, Math.PI * 2);
-      ctx.fill();
+      var k;
+      ctx.drawImage(decor, 0, 0, L, H);
 
       ctx.fillStyle = "rgba(255, 255, 255, 0.75)";
-      flocons.forEach(function (f) {
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fill();
-      });
+      for (k = 0; k < flocons.length; k++) {
+        var f = flocons[k];
+        ctx.fillRect(f.x, f.y, f.r * 1.6, f.r * 1.6);
+      }
 
-      ctx.fillStyle = C.neige; // sol enneigé
-      ctx.fillRect(0, SOL, L, H - SOL);
       ctx.fillStyle = C.argent;
-      ctx.fillRect(0, SOL, L, 2);
-      bosses.forEach(function (b) {
-        var x = (((b.x - p.sol) % L) + L) % L;
-        ctx.fillRect(x, SOL + b.y, b.w, 2);
-      });
+      for (k = 0; k < bosses.length; k++) {
+        var b = bosses[k];
+        ctx.fillRect((((b.x - p.sol) % L) + L) % L, SOL + b.y, b.w, 2);
+      }
 
-      p.obstacles.forEach(function (o) {
+      for (k = 0; k < p.obstacles.length; k++) {
+        var o = p.obstacles[k];
         if (o.type === "oiseau") {
           dessinerOiseau(o, p.chrono);
         } else {
           for (var s = 0; s < o.n; s++) dessinerSapin(o.x + s * (o.tw + 2), o.tw, o.h);
         }
-      });
+      }
 
       dessinerDino(p);
 
-      ctx.font = "italic 800 24px 'Barlow Condensed', 'Arial Narrow', sans-serif";
+      // les textes ne sont recalculés que quand le score change
+      if (p.hudScore !== p.score) {
+        p.hudScore = p.score;
+        p.hudTexteScore = "SCORE " + rempli(p.score, 5);
+        p.hudTexteReste = "RESTE " + nombre(restantPour(p.score)) + (unite ? " " + unite : "");
+      }
+      ctx.font = POLICE_HUD;
       ctx.textBaseline = "alphabetic";
       ctx.textAlign = "right";
       ctx.fillStyle = C.or;
-      ctx.fillText("SCORE " + rempli(p.score, 5), L - 14, 28);
+      ctx.fillText(p.hudTexteScore, L - 14, 28);
       ctx.textAlign = "left";
       ctx.fillStyle = C.neige;
-      ctx.fillText("RESTE " + nombre(restantPour(p.score)) + (unite ? " " + unite : ""), 14, 28);
+      ctx.fillText(p.hudTexteReste, 14, 28);
 
       if (!p.vivant) {
         ctx.fillStyle = "rgba(11, 29, 58, 0.55)";
         ctx.fillRect(0, 0, L, H);
         ctx.textAlign = "center";
         ctx.fillStyle = C.neige;
-        ctx.font = "italic 800 46px 'Barlow Condensed', 'Arial Narrow', sans-serif";
+        ctx.font = POLICE_TITRE;
         ctx.fillText("PERDU !", L / 2, 80);
         ctx.fillStyle = C.or;
-        ctx.font = "italic 800 26px 'Barlow Condensed', 'Arial Narrow', sans-serif";
+        ctx.font = POLICE_SOUS_TITRE;
         ctx.fillText("Score : " + p.score, L / 2, 112);
       } else if (p.inactif) {
         ctx.textAlign = "center";
         ctx.fillStyle = C.neige;
-        ctx.font = "italic 800 26px 'Barlow Condensed', 'Arial Narrow', sans-serif";
+        ctx.font = POLICE_SOUS_TITRE;
         ctx.fillText("Appuie sur Démarrer", L / 2, 84);
       }
     }
@@ -1718,7 +1739,8 @@
     function nouvellePartie(inactif) {
       return {
         vivant: true, inactif: !!inactif, chrono: 0, distance: 0, score: 0, vitesse: V_DEPART,
-        hauteur: 0, vy: 0, baisse: false, obstacles: [], reste: 320, sol: 0
+        hauteur: 0, vy: 0, baisse: false, obstacles: [], reste: 320, sol: 0,
+        hudScore: -1, hudTexteScore: "", hudTexteReste: ""
       };
     }
 
@@ -1764,15 +1786,18 @@
         if (p.hauteur <= 0) { p.hauteur = 0; p.vy = 0; }
       }
 
-      flocons.forEach(function (f) {
-        f.x -= dx * 0.08;
-        f.y += f.v * dt;
-        if (f.x < -3) f.x = L + 3;
-        if (f.y > SOL) { f.y = -3; f.x = Math.random() * L; }
-      });
+      var n;
+      for (n = 0; n < flocons.length; n++) {
+        var fl = flocons[n];
+        fl.x -= dx * 0.08;
+        fl.y += fl.v * dt;
+        if (fl.x < -3) fl.x = L + 3;
+        if (fl.y > SOL) { fl.y = -3; fl.x = Math.random() * L; }
+      }
 
-      p.obstacles.forEach(function (o) { o.x -= dx; });
-      p.obstacles = p.obstacles.filter(function (o) { return o.x + o.w > -20; });
+      for (n = 0; n < p.obstacles.length; n++) p.obstacles[n].x -= dx;
+      // les obstacles sont rangés dans l’ordre : seul le premier peut sortir de l’écran
+      while (p.obstacles.length && p.obstacles[0].x + p.obstacles[0].w < -20) p.obstacles.shift();
 
       p.reste -= dx;
       if (p.reste <= 0) {
@@ -1902,6 +1927,11 @@
     }
 
     bouton.addEventListener("click", demarrer);
+
+    // un appui long sur téléphone ouvre un menu (copier, enregistrer l’image…) et fige le jeu
+    [canvas, boutonSaut, boutonBas].forEach(function (element) {
+      element.addEventListener("contextmenu", function (evenement) { evenement.preventDefault(); });
+    });
 
     // appui sur l’écran de jeu = saut ; boutons tactiles pour sauter et se baisser
     canvas.addEventListener("pointerdown", function (evenement) {
@@ -2164,6 +2194,7 @@
     afficherDino(jour, contenu);
     afficherVideos(contenu);
 
+    document.documentElement.classList.add("fiche-ouverte"); // met le décor en pause (voir style.css)
     fiche.showModal();
   }
 
@@ -2198,6 +2229,7 @@
   }
 
   fiche.addEventListener("close", function () {
+    document.documentElement.classList.remove("fiche-ouverte");
     if (chronoEnCours) chronoEnCours(); // fermer la fenêtre pendant le chrono = l’arrêter
     if (gobeletsEnCours) gobeletsEnCours(); // et couper les animations des gobelets
     if (dinoEnCours) dinoEnCours(); // et terminer la partie de dino (le score est gardé)
@@ -2252,6 +2284,10 @@
     }
 
     function dessiner() {
+      if (document.documentElement.classList.contains("fiche-ouverte")) {
+        requestAnimationFrame(dessiner); // une fenêtre est ouverte : la neige est cachée, on ne la redessine pas
+        return;
+      }
       ctx.clearRect(0, 0, largeur, hauteur);
       ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
       for (var i = 0; i < flocons.length; i++) {
