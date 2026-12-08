@@ -55,15 +55,15 @@ const CONFIG = {
    ========================================================= */
 
 const PARTICIPANTS = [
-  { nom: "Matthys", points: 70, image: "images/participant1.png" },
-  { nom: "Lilian", points: 85,  image: "images/participant2.png" },
-  { nom: "Naël", points: 85,  image: "images/participant3.png" },
-  { nom: "Mathias", points: 83,  image: "images/participant4.png" },
-  { nom: "Ny-Harena", points: 60,  image: "images/participant5.png" },
+  { nom: "Matthys", points: 75, image: "images/participant1.png" },
+  { nom: "Lilian", points: 90,  image: "images/participant2.png" },
+  { nom: "Naël", points: 90,  image: "images/participant3.png" },
+  { nom: "Mathias", points: 88,  image: "images/participant4.png" },
+  { nom: "Ny-Harena", points: 65,  image: "images/participant5.png" },
   { nom: "Edgar", points: 75,  image: "images/participant7.png" },
   { nom: "Mattéo", points: 35,  image: "images/participant8.png" },
-  { nom: "Martin", points: 85,  image: "images/participant6.png" },
-  { nom: "Zakari", points: 68,  image: "images/participant9.png" }
+  { nom: "Martin", points: 90,  image: "images/participant6.png" },
+  { nom: "Zakari", points: 73,  image: "images/participant9.png" }
 ];
 
 /* =========================================================
@@ -272,10 +272,10 @@ const JOURS = {
         unite: "secondes de jumping jacks",
         uniteSingulier: "seconde de jumping jack"
       } },
-  9:  { titre: "Le dino fou",
-        texte: "Nouveau jeu, vieux classique : le dino de Google ! Tu pars avec 10 km de course à faire, et plus ton score est gros, moins tu en as à courir. Chaque point te retire 1 mètre.\n\n" +
-               "Saute par-dessus les sapins avec Espace ou la flèche du haut, et baisse-toi avec la flèche du bas quand un oiseau arrive. Sur téléphone, utilise les boutons sous le jeu.\n\n" +
-               "Une seule partie, alors concentre-toi !",
+  9:  { titre: "Santa dino !",
+        texte: "Aujourd'hui on rend honneur à un classique des petits jeux, le dino Google ! Tu pars avec 5km de course et ton but c'est de faire courir un max le dino (il s'appelle Bob), 1 point vaut 1 mètre et à la fin on soustrait la distance avec tes points !\n\n" +
+               " Saute par-dessus les sapins avec Espace ou la flèche du haut, et baisse-toi avec la flèche du bas quand un oiseau arrive. Sur téléphone, utilise les boutons sous le jeu. (Attention très dur sur tel)\n\n" +
+               "Trois essais, le troisième est définitif, alors concentre-toi !",
         dino: { base: 5, unite: "km", uniteSingulier: "km", points: 1, retrait: 1, retraitUnite: "m", minimum: 0, essais: 3, vitesse: 1, oiseaux: true, libelle: "de course" } },
   10: { titre: "Les escaliers",      texte: "Prends les escaliers toute la journée.\nIntermédiaire : monte-les 3 fois d’affilée, à bon rythme. Pas d’escalier ? 30 montées de genoux." },
   11: { titre: "Le pont fessier",    texte: "Allongé sur le dos, pieds au sol.\nDébutant : 10 ponts.\nIntermédiaire : 15 ponts, avec 2 secondes de pause en haut." },
