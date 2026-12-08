@@ -11,6 +11,7 @@
   var derniereCase = null;
   var gobeletsEnCours = null; // arrête les animations du jeu des gobelets (si on ferme la fenêtre)
   var chronoEnCours = null; // arrête le chrono de la fenêtre ouverte (si on la ferme en plein jeu)
+  var dinoEnCours = null; // arrête la partie de dino (si on ferme la fenêtre en pleine course)
 
   document.getElementById("titre").textContent = CONFIG.titre;
   document.getElementById("sous-titre").textContent = CONFIG.sousTitre;
@@ -1346,6 +1347,620 @@
     }
   }
 
+  /* ---------- Mini-jeu du dino ----------
+     Le jeu du dinosaure de Google : on saute par-dessus les sapins et on se baisse sous les
+     oiseaux. Chaque point du score retire une distance (ou une quantité) au nombre de départ.
+     Réglé dans contenu.js (champ « dino » d’un jour) : base, unite, points, retrait,
+     retraitUnite, minimum, essais, vitesse, oiseaux, libelle. */
+  var FACTEURS_UNITES = { // « grande>petite » : combien de petites unités dans une grande
+    "km>m": 1000, "m>cm": 100, "km>cm": 100000, "m>mm": 1000, "cm>mm": 10,
+    "h>min": 60, "min>s": 60, "h>s": 3600, "kg>g": 1000, "l>ml": 1000
+  };
+
+  // combien de « petite » dans une « grande » (1 si les unités sont identiques ou inconnues)
+  function facteurUnites(grande, petite) {
+    grande = String(grande || "").trim().toLowerCase();
+    petite = String(petite || "").trim().toLowerCase();
+    if (!grande || !petite || grande === petite) return 1;
+    if (FACTEURS_UNITES[grande + ">" + petite]) return FACTEURS_UNITES[grande + ">" + petite];
+    if (FACTEURS_UNITES[petite + ">" + grande]) return 1 / FACTEURS_UNITES[petite + ">" + grande];
+    return 1;
+  }
+
+  // dessins en pixels : « # » = pixel plein, « . » = vide
+  var DINO_HAUT = [
+    ".......########",
+    ".......##.#####",
+    ".......########",
+    ".......########",
+    ".......#####...",
+    "#......#######.",
+    "#.....#####.#..",
+    "##...########..",
+    "###.##########.",
+    ".#############.",
+    ".#############.",
+    "..###########..",
+    "...#########...",
+    "....#######...."
+  ];
+  var DINO_JAMBES = {
+    debout: [".....##..##....", ".....#....#....", ".....##...##..."],
+    a:      [".....##..##....", ".....#.........", ".....##........"],
+    b:      [".....##..##....", ".........#.....", ".........##...."]
+  };
+  var DINO_BAISSE_HAUT = [
+    "..............########",
+    "..............##.#####",
+    "..............########",
+    "#.............#####...",
+    "##...........#######..",
+    "###.#############.....",
+    ".####################.",
+    "..##################..",
+    "...################..."
+  ];
+  var DINO_BAISSE_JAMBES = {
+    a: [".....##......##.....", ".....##............."],
+    b: [".....##......##.....", ".............##....."]
+  };
+
+  function afficherDino(jour, contenu) {
+    var zone = document.getElementById("fiche-dino");
+    zone.textContent = "";
+    if (dinoEnCours) dinoEnCours();
+    dinoEnCours = null;
+    var config = contenu.dino;
+    zone.hidden = !config;
+    if (!config) return;
+
+    /* --- réglages (valeurs par défaut si le champ est absent ou invalide) --- */
+    var base = Number(config.base);
+    if (!(base > 0)) base = 10;
+    var unite = config.unite || "";
+    var uniteSingulier = config.uniteSingulier || unite;
+    var points = Math.round(Number(config.points));
+    if (!(points >= 1)) points = 1;
+    var retrait = Number(config.retrait);
+    if (!(retrait > 0)) retrait = 1;
+    var retraitUnite = config.retraitUnite || unite;
+    var minimum = Number(config.minimum);
+    if (!(minimum >= 0)) minimum = 0;
+    var essaisMax = Math.round(Number(config.essais));
+    if (!(essaisMax >= 1)) essaisMax = 1;
+    var multiplicateur = Number(config.vitesse);
+    if (!(multiplicateur > 0)) multiplicateur = 1;
+    multiplicateur = Math.min(2, Math.max(0.5, multiplicateur));
+    var oiseaux = config.oiseaux !== false;
+    var libelle = config.libelle ? " " + config.libelle : "";
+    var cle = CLE_STOCKAGE + "-dino-" + jour;
+
+    // le retrait est exprimé dans « retraitUnite » (ex. 1 m) ; on le convertit dans l’unité de base (ex. km)
+    var retraitEnBase = retrait / facteurUnites(unite, retraitUnite);
+    var decimales = Math.min(6, Math.max(2, Math.ceil(-Math.log10(retraitEnBase) - 1e-9)));
+
+    function nombre(n) {
+      return n.toLocaleString("fr-FR", { maximumFractionDigits: decimales });
+    }
+
+    // « 10 km », ou « 1 km » si uniteSingulier est renseigné
+    function quantite(n) {
+      var mot = n === 1 ? uniteSingulier : unite;
+      return nombre(n) + (mot ? " " + mot : "");
+    }
+
+    function paliers(score) { return Math.floor(score / points); }
+
+    function restantPour(score) {
+      var reste = Math.round((base - paliers(score) * retraitEnBase) * 1e6) / 1e6;
+      return Math.max(minimum, reste);
+    }
+
+    function motPoints(n) { return n > 1 ? " points" : " point"; }
+
+    /* --- constantes du jeu (pixels et secondes) --- */
+    var L = 480, H = 160, SOL = 130, PX = 3;
+    var DINO_X = 40, DINO_W = 15 * PX, DINO_H = 17 * PX;
+    var BAISSE_W = 22 * PX, BAISSE_H = 12 * PX;
+    var GRAVITE = 2400, SAUT = 560;
+    var V_DEPART = 270 * multiplicateur, V_MAX = 600 * multiplicateur, ACCELERATION = 7 * multiplicateur;
+    var RYTHME = 0.045; // points gagnés par pixel parcouru
+
+    var style = getComputedStyle(document.documentElement);
+    function couleur(nom, defaut) {
+      return (style.getPropertyValue(nom) || "").trim() || defaut;
+    }
+    var C = {
+      nuit: couleur("--nuit", "#0b1d3a"),
+      glace: couleur("--glace-fond", "#1c3f6e"),
+      neige: couleur("--neige", "#eef4fa"),
+      rouge: couleur("--rouge", "#c8202f"),
+      sapin: couleur("--sapin-clair", "#3fae7a"),
+      or: couleur("--or", "#ffcc4d"),
+      argent: couleur("--argent", "#cfd9e3")
+    };
+
+    var sansAnimation = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // scores déjà obtenus (gardés dans le navigateur : fermer la fenêtre ne permet pas de rejouer)
+    var scores = lireListe(cle)
+      .filter(function (n) { return Number.isInteger(n) && n >= 0; })
+      .slice(0, essaisMax);
+
+    var partie = null;      // partie en cours (ou la dernière jouée)
+    var image = null;       // requestAnimationFrame en cours
+    var dernierTemps = 0;
+    var flocons = [];
+    var bosses = [];
+    var ecouteurs = false;
+    var i;
+    for (i = 0; i < 26; i++) {
+      flocons.push({ x: Math.random() * L, y: Math.random() * SOL, r: 0.8 + Math.random() * 1.6, v: 8 + Math.random() * 14 });
+    }
+    for (i = 0; i < 14; i++) {
+      bosses.push({ x: Math.random() * L, y: 8 + Math.random() * 14, w: 3 + Math.random() * 10 });
+    }
+
+    /* --- éléments de la fenêtre --- */
+    var rappel = document.createElement("p");
+    rappel.className = "chrono-cible";
+    rappel.textContent = "Tu pars avec " + quantite(base) + libelle + ". " +
+      (points === 1 ? "Chaque point" : "Chaque tranche de " + points.toLocaleString("fr-FR") + " points") +
+      " te retire " + retrait.toLocaleString("fr-FR") + (retraitUnite ? " " + retraitUnite : "") + "." +
+      (essaisMax > 1 ? " Tu as " + essaisMax + " essais : seul ton meilleur score compte." : "");
+
+    var canvas = document.createElement("canvas");
+    canvas.className = "dino-canvas";
+    var ratio = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = L * ratio;
+    canvas.height = H * ratio;
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", "Jeu du dinosaure : saute par-dessus les sapins");
+    var ctx = canvas.getContext("2d");
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+
+    var aide = document.createElement("p");
+    aide.className = "dino-aide";
+    aide.textContent = oiseaux
+      ? "Espace ou ↑ : sauter · ↓ : se baisser (sous les oiseaux)"
+      : "Espace ou ↑ : sauter";
+
+    var commandes = document.createElement("div");
+    commandes.className = "dino-commandes";
+    commandes.hidden = true;
+    var boutonSaut = document.createElement("button");
+    boutonSaut.type = "button";
+    boutonSaut.className = "de-bouton dino-touche";
+    boutonSaut.textContent = "Sauter";
+    var boutonBas = document.createElement("button");
+    boutonBas.type = "button";
+    boutonBas.className = "de-bouton dino-touche";
+    boutonBas.textContent = "Se baisser";
+    boutonBas.hidden = !oiseaux;
+    commandes.appendChild(boutonSaut);
+    commandes.appendChild(boutonBas);
+
+    var bouton = document.createElement("button");
+    bouton.type = "button";
+    bouton.className = "de-bouton";
+
+    var annonce = document.createElement("p");
+    annonce.className = "de-annonce";
+    annonce.setAttribute("role", "status");
+
+    var montant = document.createElement("p");
+    montant.className = "piece-enjeu";
+
+    var details = document.createElement("ol");
+    details.className = "de-historique";
+
+    /* --- dessin --- */
+    function dessinerPixels(lignes, x, y, couleurPixels) {
+      ctx.fillStyle = couleurPixels;
+      for (var r = 0; r < lignes.length; r++) {
+        var ligne = lignes[r];
+        var debut = -1;
+        for (var c = 0; c <= ligne.length; c++) {
+          var plein = c < ligne.length && ligne.charAt(c) === "#";
+          if (plein && debut < 0) debut = c;
+          if (!plein && debut >= 0) {
+            ctx.fillRect(x + debut * PX, y + r * PX, (c - debut) * PX, PX);
+            debut = -1;
+          }
+        }
+      }
+    }
+
+    function dessinerDino(p) {
+      var enBaisse = p.baisse && p.hauteur === 0;
+      var enAir = p.hauteur > 0;
+      var pas = Math.floor(p.chrono / 0.1) % 2 === 0 ? "a" : "b";
+      if (!p.vivant || p.inactif) pas = "debout";
+      if (enBaisse) {
+        var yb = SOL - BAISSE_H;
+        dessinerPixels(DINO_BAISSE_HAUT, DINO_X, yb, C.rouge);
+        dessinerPixels(DINO_BAISSE_JAMBES[pas === "debout" ? "a" : pas], DINO_X, yb + 9 * PX, C.rouge);
+      } else {
+        var y = SOL - DINO_H - p.hauteur;
+        dessinerPixels(DINO_HAUT, DINO_X, y, C.rouge);
+        dessinerPixels(DINO_JAMBES[enAir ? "debout" : pas], DINO_X, y + 14 * PX, C.rouge);
+      }
+    }
+
+    function dessinerSapin(x, w, h) {
+      var haut = SOL - h;
+      var tronc = 6;
+      ctx.fillStyle = "#6b4a2b";
+      ctx.fillRect(x + w / 2 - 2, SOL - tronc, 4, tronc);
+      ctx.fillStyle = C.sapin;
+      var feuillage = h - tronc;
+      for (var k = 0; k < 3; k++) {
+        var yHaut = haut + k * feuillage * 0.27;
+        var yBas = yHaut + feuillage * 0.46;
+        var demi = (w / 2) * (0.55 + 0.225 * k);
+        ctx.beginPath();
+        ctx.moveTo(x + w / 2, yHaut);
+        ctx.lineTo(x + w / 2 + demi, yBas);
+        ctx.lineTo(x + w / 2 - demi, yBas);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.fillStyle = C.neige; // un peu de neige sur la cime
+      ctx.beginPath();
+      ctx.moveTo(x + w / 2, haut);
+      ctx.lineTo(x + w / 2 + 3, haut + 6);
+      ctx.lineTo(x + w / 2 - 3, haut + 6);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function dessinerOiseau(o, chrono) {
+      var haut = Math.floor(chrono / 0.15) % 2 === 0;
+      ctx.fillStyle = C.argent;
+      ctx.fillRect(o.x + 6, o.y + 5, 24, 8);      // corps
+      ctx.fillRect(o.x + 28, o.y + 2, 8, 8);      // tête
+      ctx.fillRect(o.x, o.y + 7, 8, 3);           // queue
+      ctx.fillStyle = C.or;
+      ctx.beginPath();                              // bec
+      ctx.moveTo(o.x + 36, o.y + 4);
+      ctx.lineTo(o.x + 42, o.y + 6);
+      ctx.lineTo(o.x + 36, o.y + 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = C.neige;                      // aile
+      ctx.beginPath();
+      if (haut) {
+        ctx.moveTo(o.x + 10, o.y + 5);
+        ctx.lineTo(o.x + 24, o.y + 5);
+        ctx.lineTo(o.x + 16, o.y - 8);
+      } else {
+        ctx.moveTo(o.x + 10, o.y + 13);
+        ctx.lineTo(o.x + 24, o.y + 13);
+        ctx.lineTo(o.x + 16, o.y + 24);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function rempli(n, longueur) {
+      var texte = String(n);
+      while (texte.length < longueur) texte = "0" + texte;
+      return texte;
+    }
+
+    function dessiner() {
+      var p = partie;
+      var fond = ctx.createLinearGradient(0, 0, 0, SOL);
+      fond.addColorStop(0, C.nuit);
+      fond.addColorStop(1, C.glace);
+      ctx.fillStyle = fond;
+      ctx.fillRect(0, 0, L, H);
+
+      ctx.fillStyle = C.argent; // lune
+      ctx.beginPath();
+      ctx.arc(L - 70, 44, 13, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "rgba(255, 255, 255, 0.75)";
+      flocons.forEach(function (f) {
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.fillStyle = C.neige; // sol enneigé
+      ctx.fillRect(0, SOL, L, H - SOL);
+      ctx.fillStyle = C.argent;
+      ctx.fillRect(0, SOL, L, 2);
+      bosses.forEach(function (b) {
+        var x = (((b.x - p.sol) % L) + L) % L;
+        ctx.fillRect(x, SOL + b.y, b.w, 2);
+      });
+
+      p.obstacles.forEach(function (o) {
+        if (o.type === "oiseau") {
+          dessinerOiseau(o, p.chrono);
+        } else {
+          for (var s = 0; s < o.n; s++) dessinerSapin(o.x + s * (o.tw + 2), o.tw, o.h);
+        }
+      });
+
+      dessinerDino(p);
+
+      ctx.font = "italic 800 24px 'Barlow Condensed', 'Arial Narrow', sans-serif";
+      ctx.textBaseline = "alphabetic";
+      ctx.textAlign = "right";
+      ctx.fillStyle = C.or;
+      ctx.fillText("SCORE " + rempli(p.score, 5), L - 14, 28);
+      ctx.textAlign = "left";
+      ctx.fillStyle = C.neige;
+      ctx.fillText("RESTE " + nombre(restantPour(p.score)) + (unite ? " " + unite : ""), 14, 28);
+
+      if (!p.vivant) {
+        ctx.fillStyle = "rgba(11, 29, 58, 0.55)";
+        ctx.fillRect(0, 0, L, H);
+        ctx.textAlign = "center";
+        ctx.fillStyle = C.neige;
+        ctx.font = "italic 800 46px 'Barlow Condensed', 'Arial Narrow', sans-serif";
+        ctx.fillText("PERDU !", L / 2, 80);
+        ctx.fillStyle = C.or;
+        ctx.font = "italic 800 26px 'Barlow Condensed', 'Arial Narrow', sans-serif";
+        ctx.fillText("Score : " + p.score, L / 2, 112);
+      } else if (p.inactif) {
+        ctx.textAlign = "center";
+        ctx.fillStyle = C.neige;
+        ctx.font = "italic 800 26px 'Barlow Condensed', 'Arial Narrow', sans-serif";
+        ctx.fillText("Appuie sur Démarrer", L / 2, 84);
+      }
+    }
+
+    /* --- logique --- */
+    function nouvellePartie(inactif) {
+      return {
+        vivant: true, inactif: !!inactif, chrono: 0, distance: 0, score: 0, vitesse: V_DEPART,
+        hauteur: 0, vy: 0, baisse: false, obstacles: [], reste: 320, sol: 0
+      };
+    }
+
+    function creerObstacle(p) {
+      if (oiseaux && p.score >= 150 && Math.random() < 0.3) {
+        var niveaux = [SOL - 24, SOL - 52, SOL - 78]; // bas (sauter), milieu (se baisser ou sauter), haut (passer dessous)
+        return { type: "oiseau", x: L + 10, y: niveaux[Math.floor(Math.random() * 3)], w: 38, h: 18 };
+      }
+      var grand = Math.random() < 0.4;
+      var n = 1 + (Math.random() < 0.3 ? 1 : 0) + (!grand && p.score > 300 && Math.random() < 0.25 ? 1 : 0);
+      var tw = grand ? 26 : 20;
+      return { type: "sapin", x: L + 10, n: n, tw: tw, w: n * tw + (n - 1) * 2, h: grand ? 46 : 36 };
+    }
+
+    function touche(a, b) {
+      return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    }
+
+    function boiteDino(p) {
+      if (p.baisse && p.hauteur === 0) {
+        return { x: DINO_X + 4, y: SOL - BAISSE_H + 4, w: BAISSE_W - 8, h: BAISSE_H - 6 };
+      }
+      return { x: DINO_X + 6, y: SOL - DINO_H - p.hauteur + 4, w: DINO_W - 12, h: DINO_H - 8 };
+    }
+
+    function boiteObstacle(o) {
+      if (o.type === "oiseau") return { x: o.x + 4, y: o.y + 3, w: o.w - 8, h: o.h - 6 };
+      return { x: o.x + 3, y: SOL - o.h + 4, w: o.w - 6, h: o.h - 4 };
+    }
+
+    function mettreAJourJeu(dt) {
+      var p = partie;
+      p.chrono += dt;
+      p.vitesse = Math.min(V_MAX, V_DEPART + ACCELERATION * p.chrono);
+      var dx = p.vitesse * dt;
+      p.distance += dx;
+      p.sol += dx;
+      p.score = Math.floor(p.distance * RYTHME);
+
+      if (p.hauteur > 0 || p.vy > 0) { // en l’air (vy > 0 : on monte)
+        p.vy -= (p.baisse ? GRAVITE * 2.6 : GRAVITE) * dt; // ↓ en l’air : on retombe plus vite
+        p.hauteur += p.vy * dt;
+        if (p.hauteur <= 0) { p.hauteur = 0; p.vy = 0; }
+      }
+
+      flocons.forEach(function (f) {
+        f.x -= dx * 0.08;
+        f.y += f.v * dt;
+        if (f.x < -3) f.x = L + 3;
+        if (f.y > SOL) { f.y = -3; f.x = Math.random() * L; }
+      });
+
+      p.obstacles.forEach(function (o) { o.x -= dx; });
+      p.obstacles = p.obstacles.filter(function (o) { return o.x + o.w > -20; });
+
+      p.reste -= dx;
+      if (p.reste <= 0) {
+        var o = creerObstacle(p);
+        p.obstacles.push(o);
+        var ecartMini = p.vitesse * 0.6 + 150;
+        p.reste = o.w + ecartMini * (1 + Math.random() * 0.9);
+      }
+
+      var moi = boiteDino(p);
+      for (var k = 0; k < p.obstacles.length; k++) {
+        if (touche(moi, boiteObstacle(p.obstacles[k]))) { terminer(); return; }
+      }
+    }
+
+    function boucle(temps) {
+      if (!partie || !partie.vivant) return;
+      var dt = Math.min(0.05, Math.max(0, (temps - dernierTemps) / 1000));
+      dernierTemps = temps;
+      mettreAJourJeu(dt);
+      dessiner();
+      if (partie.vivant) image = requestAnimationFrame(boucle);
+    }
+
+    function sauter() {
+      if (!partie || !partie.vivant || partie.hauteur > 0 || partie.vy > 0) return;
+      partie.vy = SAUT;
+    }
+
+    function baisser(oui) {
+      if (partie && partie.vivant) partie.baisse = oui && oiseaux;
+    }
+
+    function surClavier(evenement) {
+      var touchePressee = evenement.key;
+      if (touchePressee === " " || touchePressee === "ArrowUp") {
+        evenement.preventDefault();
+        if (!evenement.repeat) sauter();
+      } else if (touchePressee === "ArrowDown") {
+        evenement.preventDefault();
+        baisser(true);
+      }
+    }
+
+    function surRelache(evenement) {
+      if (evenement.key === "ArrowDown") baisser(false);
+    }
+
+    function brancher(oui) {
+      if (oui && !ecouteurs) {
+        document.addEventListener("keydown", surClavier);
+        document.addEventListener("keyup", surRelache);
+      } else if (!oui && ecouteurs) {
+        document.removeEventListener("keydown", surClavier);
+        document.removeEventListener("keyup", surRelache);
+      }
+      ecouteurs = oui;
+    }
+
+    function meilleur() {
+      return scores.reduce(function (a, b) { return Math.max(a, b); }, 0);
+    }
+
+    function mettreAJour() {
+      var enJeu = !!partie && partie.vivant && !partie.inactif;
+      var termine = scores.length >= essaisMax;
+
+      commandes.hidden = !enJeu;
+      bouton.hidden = enJeu || termine;
+      bouton.textContent = scores.length
+        ? "Rejouer (" + (scores.length + 1) + "/" + essaisMax + ")"
+        : "Démarrer";
+      aide.hidden = termine;
+
+      details.textContent = "";
+      montant.hidden = !scores.length;
+      if (!scores.length) return;
+
+      var best = meilleur();
+      var restant = restantPour(best);
+      var reduction = paliers(best) * retrait;
+      var lignes = [];
+      if (scores.length > 1) {
+        lignes.push("Scores : " + scores.join(" · "));
+      }
+      lignes.push("Meilleur score : " + best + motPoints(best));
+      lignes.push("Calcul : " + quantite(base) + " − " + nombre(reduction) +
+        (retraitUnite ? " " + retraitUnite : "") + " = " + quantite(restant) +
+        (restant === minimum && base - paliers(best) * retraitEnBase < minimum ? " (minimum atteint)" : ""));
+      lignes.forEach(function (texte) {
+        var ligne = document.createElement("li");
+        ligne.textContent = texte;
+        details.appendChild(ligne);
+      });
+
+      montant.textContent = (termine ? "À faire : " : "Pour l’instant : ") + quantite(restant) + libelle;
+      montant.classList.toggle("piece-enjeu--final", termine);
+    }
+
+    function terminer() {
+      if (!partie || !partie.vivant) return;
+      partie.vivant = false;
+      partie.baisse = false;
+      if (image) cancelAnimationFrame(image);
+      image = null;
+      brancher(false);
+      dinoEnCours = null;
+      scores.push(partie.score);
+      ecrireListe(cle, scores); // enregistré tout de suite : fermer la fenêtre ne permet pas de rejouer
+      dessiner();
+      annonce.textContent = "Perdu ! Score : " + partie.score + motPoints(partie.score) +
+        ". Il te reste " + quantite(restantPour(partie.score)) + libelle + ".";
+      mettreAJour();
+    }
+
+    function demarrer() {
+      if (scores.length >= essaisMax || (partie && partie.vivant && !partie.inactif)) return;
+      partie = nouvellePartie(false);
+      annonce.textContent = "C’est parti !";
+      dinoEnCours = terminer; // fermer la fenêtre en pleine course = fin de partie (le score est gardé)
+      brancher(true);
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      mettreAJour();
+      dernierTemps = performance.now();
+      dessiner();
+      image = requestAnimationFrame(boucle);
+    }
+
+    bouton.addEventListener("click", demarrer);
+
+    // appui sur l’écran de jeu = saut ; boutons tactiles pour sauter et se baisser
+    canvas.addEventListener("pointerdown", function (evenement) {
+      if (!partie || !partie.vivant || partie.inactif) return;
+      evenement.preventDefault();
+      sauter();
+    });
+    boutonSaut.addEventListener("pointerdown", function (evenement) {
+      evenement.preventDefault();
+      sauter();
+    });
+    boutonBas.addEventListener("pointerdown", function (evenement) {
+      evenement.preventDefault();
+      baisser(true);
+    });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(function (nom) {
+      boutonBas.addEventListener(nom, function () { baisser(false); });
+    });
+
+    partie = nouvellePartie(true);
+    if (scores.length) {
+      partie.vivant = false;
+      partie.score = scores[scores.length - 1];
+      partie.inactif = false;
+    }
+    dessiner();
+    mettreAJour();
+    if (scores.length >= essaisMax) {
+      annonce.textContent = "Partie jouée. Meilleur score : " + meilleur() + motPoints(meilleur()) + ".";
+    }
+
+    zone.appendChild(rappel);
+    zone.appendChild(canvas);
+    zone.appendChild(aide);
+    zone.appendChild(commandes);
+    zone.appendChild(bouton);
+    zone.appendChild(annonce);
+    zone.appendChild(montant);
+    zone.appendChild(details);
+
+    // en mode test (?test=…), un lien permet de rejouer
+    if (modeTest) {
+      var remise = document.createElement("button");
+      remise.type = "button";
+      remise.className = "de-reset";
+      remise.textContent = "Remettre le dino à zéro (mode test)";
+      remise.addEventListener("click", function () {
+        if (partie && partie.vivant && !partie.inactif) return;
+        scores.length = 0;
+        ecrireListe(cle, scores);
+        annonce.textContent = "";
+        partie = nouvellePartie(true);
+        dessiner();
+        mettreAJour();
+      });
+      zone.appendChild(remise);
+    }
+  }
+
   /* ---------- Vidéos YouTube des participants ---------- */
   function trouverParticipant(nom) {
     var cle = String(nom || "").trim().toLowerCase();
@@ -1546,6 +2161,7 @@
     afficherChrono(jour, contenu);
     afficherGobelets(jour, contenu);
     afficherJustePrix(jour, contenu);
+    afficherDino(jour, contenu);
     afficherVideos(contenu);
 
     fiche.showModal();
@@ -1584,6 +2200,7 @@
   fiche.addEventListener("close", function () {
     if (chronoEnCours) chronoEnCours(); // fermer la fenêtre pendant le chrono = l’arrêter
     if (gobeletsEnCours) gobeletsEnCours(); // et couper les animations des gobelets
+    if (dinoEnCours) dinoEnCours(); // et terminer la partie de dino (le score est gardé)
     document.getElementById("fiche-videos").textContent = ""; // arrête une vidéo en cours
     afficher();
     // le tableau est redessiné : on rend le focus à la case qu’on vient de fermer
@@ -1596,6 +2213,7 @@
   // fermer l’onglet pendant que le chrono tourne l’arrête aussi
   window.addEventListener("pagehide", function () {
     if (chronoEnCours) chronoEnCours();
+    if (dinoEnCours) dinoEnCours();
   });
 
   document.getElementById("fiche-fermer").addEventListener("click", fermerFiche);

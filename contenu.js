@@ -154,6 +154,34 @@ const PARTICIPANTS = [
                  · secondesParEuro : secondes ajoutées par euro d’écart (1 par défaut)
                  · unite, uniteSingulier : exercice et unités affichés pour le résultat
                  Une seule estimation par navigateur ; le résultat est mémorisé.
+   - dino   : (facultatif) le jeu du dinosaure de Google. On saute par-dessus des sapins et on se
+              baisse sous les oiseaux ; chaque point du score fait baisser un nombre de départ
+              (une distance, un temps, un nombre de répétitions…). Exemple :
+                dino: { base: 10, unite: "km", points: 1, retrait: 1, retraitUnite: "m", libelle: "de course" }
+              ici : on part de 10 km et chaque point retire 1 m.
+              · base         : le nombre de départ (10 -> 10 km)
+              · unite        : l’unité de ce nombre (« km », « min », « pompes »…)
+              · uniteSingulier : (facultatif) la même unité pour 1, ex. « pompe »
+              · points       : le nombre de points nécessaires pour un retrait (1 par défaut).
+                               points: 10 -> « tous les 10 points », on retire « retrait ».
+              · retrait      : la quantité retirée à chaque palier de points (1 par défaut)
+              · retraitUnite : l’unité du retrait. Elle peut être différente de « unite » : la
+                               conversion est faite toute seule pour km/m/cm, h/min/s et kg/g
+                               (ex. base 10 km, retrait 1 m = 0,001 km). Si absente : même unité.
+                               Exemples de réglages :
+                                 { base: 10, unite: "km", points: 1, retrait: 1, retraitUnite: "m" }
+                                    1 point = 1 m en moins
+                                 { base: 10, unite: "km", points: 10, retrait: 50, retraitUnite: "m" }
+                                    10 points = 50 m en moins
+                                 { base: 60, unite: "pompes", points: 5, retrait: 1 }
+                                    5 points = 1 pompe en moins
+              · minimum      : la valeur sous laquelle on ne peut pas descendre (0 par défaut)
+              · essais       : nombre de parties autorisées (1 par défaut) ; le meilleur score compte
+              · vitesse      : difficulté, entre 0.5 (lent) et 2 (très rapide). 1 par défaut.
+              · oiseaux      : false pour jouer sans oiseaux (uniquement des sapins). true par défaut.
+              · libelle      : (facultatif) mots affichés après le résultat, ex. « de course »
+              Les parties sont gardées dans le navigateur : fermer la fenêtre en pleine course
+              termine la partie (le score est gardé), on ne peut pas recommencer.
    - videos : (facultatif) les vidéos YouTube des participants, affichées sous le texte
               quand la case est ouverte. Exemple :
                 videos: [
@@ -238,13 +266,17 @@ const JOURS = {
       texte: "Estime le loyer mensuel de cet appartement à partir des photos. Chaque euro d’écart ajoute une seconde de jumping jack.\n\n C'est un appartement non meublé de 2 pièces, 29m², situé à lens, dans le centre ville au 2ème étage sans acenseur et avec un système de chauffage électrique. \n\n",
       justePrix: {
         prix: 520, // à compléter avec le loyer exact en euros
-        photos: ["images/appartement-1.jpg","images/appartement-2.jpg", "images/appartement-3.jpg", "images/appartement-4.jpg", "images/appartement-5.jpg", "images/appartement-6.jpg"], // ajoute ici les chemins des photos, ex. "images/appartement-1.jpg"
+        photos: ["images/appartement-1.jpg","images/appartement-2.jpg", "images/appartement-4.jpg", "images/appartement-5.jpg", "images/appartement-6.jpg"], // ajoute ici les chemins des photos, ex. "images/appartement-1.jpg"
         secondesBase: 90,
         secondesParEuro: 1,
         unite: "secondes de jumping jacks",
         uniteSingulier: "seconde de jumping jack"
       } },
-  9:  { titre: "Sauts sans corde",   texte: "Débutant : 1 minute de petits sauts sur place, comme si tu avais une corde.\nIntermédiaire : 3 séries de 45 secondes, avec 30 secondes de pause." },
+  9:  { titre: "Le dino fou",
+        texte: "Nouveau jeu, vieux classique : le dino de Google ! Tu pars avec 10 km de course à faire, et plus ton score est gros, moins tu en as à courir. Chaque point te retire 1 mètre.\n\n" +
+               "Saute par-dessus les sapins avec Espace ou la flèche du haut, et baisse-toi avec la flèche du bas quand un oiseau arrive. Sur téléphone, utilise les boutons sous le jeu.\n\n" +
+               "Une seule partie, alors concentre-toi !",
+        dino: { base: 10, unite: "km", uniteSingulier: "km", points: 1, retrait: 1, retraitUnite: "m", minimum: 0, essais: 1, vitesse: 1, oiseaux: true, libelle: "de course" } },
   10: { titre: "Les escaliers",      texte: "Prends les escaliers toute la journée.\nIntermédiaire : monte-les 3 fois d’affilée, à bon rythme. Pas d’escalier ? 30 montées de genoux." },
   11: { titre: "Le pont fessier",    texte: "Allongé sur le dos, pieds au sol.\nDébutant : 10 ponts.\nIntermédiaire : 15 ponts, avec 2 secondes de pause en haut." },
   12: { titre: "Mountain climbers",  texte: "Débutant : 3 fois 20 secondes, à rythme lent.\nIntermédiaire : 3 fois 30 secondes, à bon rythme." },
