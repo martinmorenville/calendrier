@@ -274,7 +274,7 @@ const JOURS = {
       } },
   9:  { titre: "Santa dino !",
         texte: "Aujourd'hui on rend honneur à un classique des petits jeux, le dino Google ! Tu pars avec 5km de course et ton but c'est de faire courir un max le dino (il s'appelle Bob), 1 point vaut 1 mètre et à la fin on soustrait la distance avec tes points !\n\n" +
-               " Saute par-dessus les sapins avec Espace ou la flèche du haut, et baisse-toi avec la flèche du bas quand un oiseau arrive. Sur téléphone, utilise les boutons sous le jeu. (Attention très dur sur tel)\n\n" +
+               " Saute par-dessus les sapins avec Espace ou la flèche du haut, et baisse-toi avec la flèche du bas quand un oiseau arrive. Sur téléphone, utilise les boutons sous le jeu.\n\n" +
                "Trois essais, le troisième est définitif, alors concentre-toi !",
         dino: { base: 5, unite: "km", uniteSingulier: "km", points: 1, retrait: 1, retraitUnite: "m", minimum: 0, essais: 3, vitesse: 1, oiseaux: true, libelle: "de course" } },
   10: { titre: "Les escaliers",      texte: "Prends les escaliers toute la journée.\nIntermédiaire : monte-les 3 fois d’affilée, à bon rythme. Pas d’escalier ? 30 montées de genoux." },
