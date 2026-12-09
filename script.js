@@ -1998,7 +1998,7 @@
      près possible de la ligne rouge, sans se faire écraser. L’écart est mesuré en centimètres
      (0 cm = parfait) et ajoute des répétitions au nombre de départ.
      Réglé dans contenu.js (champ « tonneau » d’un jour) : base, unite, ecart, penalite, ecrase,
-     essais, vitesse, libelle. Tout est calculé à partir de l’heure réelle : si le téléphone rame,
+     essais, vitesse, inertie, libelle. Tout est calculé à partir de l’heure réelle : si le téléphone rame,
      le tonneau tombe quand même à la bonne vitesse. */
   function afficherTonneau(jour, contenu) {
     var zone = document.getElementById("fiche-tonneau");
@@ -2025,6 +2025,14 @@
     var multiplicateur = Number(config.vitesse);
     if (!(multiplicateur > 0)) multiplicateur = 1;
     multiplicateur = Math.min(2, Math.max(0.5, multiplicateur));
+    var inertie = Number(config.inertie);
+    var sansInertie = config.inertie !== undefined && inertie === 0;
+    if (!sansInertie) {
+      if (!(inertie > 0)) inertie = 1;
+      inertie = Math.min(3, Math.max(0.3, inertie));
+    } else {
+      inertie = 1;
+    }
     var libelle = config.libelle ? " " + config.libelle : "";
     var cle = CLE_STOCKAGE + "-tonneau-chute-" + jour;
 
@@ -2050,7 +2058,7 @@
     var PXCM = 2.5;               // 1 cm = 2,5 px
     var TON_W = 60, TON_H = 68;   // taille du tonneau
     var G0 = 520 * multiplicateur * multiplicateur;   // gravité (px/s²)
-    var FREIN = 1500 * multiplicateur * multiplicateur; // force du frein (px/s²)
+    var FREIN = 1500 * multiplicateur * multiplicateur / inertie; // force du frein (px/s²) : plus l’inertie est grande, plus le tonneau est lourd à arrêter
 
     var style = getComputedStyle(document.documentElement);
     function couleur(nom, defaut) {
@@ -2263,6 +2271,7 @@
     function vitesseTonneau(p, t) {
       if (t <= 0) return 0;
       if (p.tb === null || t < p.tb) return p.g * t;
+      if (sansInertie) return 0;
       return Math.max(0, p.vb - FREIN * (t - p.tb));
     }
 
@@ -2296,8 +2305,8 @@
       p.tb = tb;
       p.vb = p.g * tb;
       p.yb = p.y0 + 0.5 * p.g * tb * tb;
-      p.ts = p.vb / FREIN;
-      p.yFin = p.yb + (p.vb * p.vb) / (2 * FREIN);
+      p.ts = sansInertie ? 0 : p.vb / FREIN;
+      p.yFin = sansInertie ? p.yb : p.yb + (p.vb * p.vb) / (2 * FREIN);
       if (p.yFin > YL + 0.02) {
         p.ecrase = true;
         var disc = p.vb * p.vb - 2 * FREIN * (YL - p.yb);

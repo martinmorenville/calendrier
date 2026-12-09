@@ -63,7 +63,7 @@ const PARTICIPANTS = [
   { nom: "Edgar", points: 75,  image: "images/participant7.png" },
   { nom: "Mattéo", points: 35,  image: "images/participant8.png" },
   { nom: "Martin", points: 100,  image: "images/participant6.png" },
-  { nom: "Zakari", points: 73,  image: "images/participant9.png" }
+  { nom: "Zakari", points: 83,  image: "images/participant9.png" }
 ];
 
 /* =========================================================
@@ -182,7 +182,7 @@ const PARTICIPANTS = [
               · libelle      : (facultatif) mots affichés après le résultat, ex. « de course »
               Les parties sont gardées dans le navigateur : fermer la fenêtre en pleine course
               termine la partie (le score est gardé), on ne peut pas recommencer.
-  - tonneau : (facultatif) l’épreuve du tonneau (comme dans Wii Party) : un tonneau est en chute
+   - tonneau : (facultatif) l’épreuve du tonneau (comme dans Wii Party) : un tonneau est en chute
               libre au-dessus de la tête du bonhomme de neige (la ligne rouge). Il faut appuyer
               (toucher l’écran, cliquer ou barre Espace) au bon moment pour le freiner le plus près
               possible de la ligne rouge, sans se faire écraser. L’écart est mesuré en centimètres
@@ -200,6 +200,11 @@ const PARTICIPANTS = [
               · ecrase       : l’écart compté, en cm, quand le tonneau écrase le bonhomme (30 par défaut)
               · essais       : nombre d’essais autorisés (3 par défaut) ; le meilleur essai compte
               · vitesse      : difficulté, entre 0.5 (lent) et 2 (très rapide). 1 par défaut.
+              · inertie      : 0 pour arrêter le tonneau instantanément à l’appui ; de 0.3 à 3
+                               pour un freinage progressif (1 par défaut). Plus elle est grande,
+                               plus le tonneau glisse après le frein : avec 2, il faut deux fois
+                               plus de distance pour l’arrêter. N’agit pas sur la vitesse de chute
+                               (c’est le rôle de « vitesse »).
               · libelle      : (facultatif) mots affichés après le résultat
               À chaque essai, la hauteur de départ, le moment du lâcher et la vitesse de chute changent
               un peu : impossible d’apprendre la durée par cœur. Les essais sont gardés dans le
@@ -304,7 +309,7 @@ const JOURS = {
                "Touche l’écran (ou clique, ou appuie sur Espace) au bon moment pour déclencher le frein. Trop tôt, il s’arrête loin de la ligne ; trop tard, il écrase le bonhomme. À toi de bien juger la vitesse ! L’écart restant est mesuré en centimètres, 0 cm étant le record parfait.\n\n" +
                "Tu pars avec 10 squats sautés, et chaque centimètre d’écart t’en ajoute 1. Si le tonneau t’écrase, ça compte comme 30 cm d’écart. Tu as 3 essais et seul ton meilleur essai est retenu.\n\n" +
                "Squats sautés : pieds largeur d’épaules, descends en squat puis saute en poussant fort sur les jambes, et amortis la réception en fléchissant. Pas encore à l’aise ? Fais des squats classiques, sans saut.",
-        tonneau: { base: 10, unite: "squats sautés", uniteSingulier: "squat sauté", ecart: 1, penalite: 1, ecrase: 50, essais: 3, vitesse: 1, libelle: "" } },
+        tonneau: { base: 10, unite: "squats sautés", uniteSingulier: "squat sauté", ecart: 1, penalite: 1, ecrase: 50, essais: 3, vitesse: 1, inertie: 0, libelle: "" } },
   13: { titre: "Défi de Tisma n°2",   texte: "Décris ici le deuxième défi de Tisma." },
   14: { titre: "Souplesse",          texte: "Bois régulièrement dans la journée et fais 5 minutes de mobilité des hanches et du dos." },
   15: { titre: "Les burpees",        texte: "Débutant : 5 burpees, sans saut ni pompe.\nIntermédiaire : 8 burpees complets." },
