@@ -15,7 +15,7 @@ const CONFIG = {
      Exemple : deverrouilles: [6]  ou  deverrouilles: [6, 13]
      Pour la reverrouiller, retire simplement son numéro de la liste.
      (Après modification, envoie le fichier sur GitHub : le site se met à jour en ~1 minute.) */
-  deverrouilles: [9],
+  deverrouilles: [10],
 
   /* Épreuves spéciales : une case flamboyante tous les N jours, à partir d’un jour donné.
      Ici : le 6, puis le 13, le 20 et le 27 décembre (des dimanches en 2026, donc en bout de ligne).
@@ -55,14 +55,14 @@ const CONFIG = {
    ========================================================= */
 
 const PARTICIPANTS = [
-  { nom: "Matthys", points: 75, image: "images/participant1.png" },
-  { nom: "Lilian", points: 90,  image: "images/participant2.png" },
-  { nom: "Naël", points: 90,  image: "images/participant3.png" },
-  { nom: "Mathias", points: 88,  image: "images/participant4.png" },
+  { nom: "Matthys", points: 85, image: "images/participant1.png" },
+  { nom: "Lilian", points: 100,  image: "images/participant2.png" },
+  { nom: "Naël", points: 100,  image: "images/participant3.png" },
+  { nom: "Mathias", points: 98,  image: "images/participant4.png" },
   { nom: "Ny-Harena", points: 65,  image: "images/participant5.png" },
   { nom: "Edgar", points: 75,  image: "images/participant7.png" },
   { nom: "Mattéo", points: 35,  image: "images/participant8.png" },
-  { nom: "Martin", points: 90,  image: "images/participant6.png" },
+  { nom: "Martin", points: 100,  image: "images/participant6.png" },
   { nom: "Zakari", points: 73,  image: "images/participant9.png" }
 ];
 
@@ -182,6 +182,28 @@ const PARTICIPANTS = [
               · libelle      : (facultatif) mots affichés après le résultat, ex. « de course »
               Les parties sont gardées dans le navigateur : fermer la fenêtre en pleine course
               termine la partie (le score est gardé), on ne peut pas recommencer.
+  - tonneau : (facultatif) l’épreuve du tonneau (comme dans Wii Party) : un tonneau est en chute
+              libre au-dessus de la tête du bonhomme de neige (la ligne rouge). Il faut appuyer
+              (toucher l’écran, cliquer ou barre Espace) au bon moment pour le freiner le plus près
+              possible de la ligne rouge, sans se faire écraser. L’écart est mesuré en centimètres
+              (0 cm = parfait) et ajoute des répétitions au nombre de départ. Exemple :
+                tonneau: { base: 10, unite: "squats sautés", ecart: 1, penalite: 1, ecrase: 30 }
+              ici : on part de 10 squats sautés, chaque cm d’écart en ajoute 1, et un tonneau qui
+              t’écrase compte comme 30 cm d’écart (donc +30).
+              · base         : le nombre de départ (10 -> 10 squats sautés)
+              · unite        : l’unité de ce nombre (« squats sautés », « burpees », « pompes »…)
+              · uniteSingulier : (facultatif) la même unité pour 1, ex. « squat sauté »
+              · ecart        : la tranche d’écart, en cm, qui fait ajouter la pénalité (1 par défaut).
+                               Seules les tranches entières comptent (12,7 cm -> 12 tranches de 1 cm)
+              · penalite     : ce qu’on ajoute à chaque tranche d’écart (1 par défaut).
+                               Exemple : ecart: 5, penalite: 2 -> « tous les 5 cm, +2 »
+              · ecrase       : l’écart compté, en cm, quand le tonneau écrase le bonhomme (30 par défaut)
+              · essais       : nombre d’essais autorisés (3 par défaut) ; le meilleur essai compte
+              · vitesse      : difficulté, entre 0.5 (lent) et 2 (très rapide). 1 par défaut.
+              · libelle      : (facultatif) mots affichés après le résultat
+              À chaque essai, la hauteur de départ, le moment du lâcher et la vitesse de chute changent
+              un peu : impossible d’apprendre la durée par cœur. Les essais sont gardés dans le
+              navigateur : fermer la fenêtre en pleine chute compte comme un essai « écrasé ».
    - videos : (facultatif) les vidéos YouTube des participants, affichées sous le texte
               quand la case est ouverte. Exemple :
                 videos: [
@@ -277,9 +299,12 @@ const JOURS = {
                " Saute par-dessus les sapins avec Espace ou la flèche du haut, et baisse-toi avec la flèche du bas quand un oiseau arrive. Sur téléphone, utilise les boutons sous le jeu.\n\n" +
                "Trois essais, le troisième est définitif, alors concentre-toi !",
         dino: { base: 5, unite: "km", uniteSingulier: "km", points: 1, retrait: 1, retraitUnite: "m", minimum: 0, essais: 3, vitesse: 1, oiseaux: true, libelle: "de course" } },
-  10: { titre: "Les escaliers",      texte: "Prends les escaliers toute la journée.\nIntermédiaire : monte-les 3 fois d’affilée, à bon rythme. Pas d’escalier ? 30 montées de genoux." },
-  11: { titre: "Le pont fessier",    texte: "Allongé sur le dos, pieds au sol.\nDébutant : 10 ponts.\nIntermédiaire : 15 ponts, avec 2 secondes de pause en haut." },
-  12: { titre: "Mountain climbers",  texte: "Débutant : 3 fois 20 secondes, à rythme lent.\nIntermédiaire : 3 fois 30 secondes, à bon rythme." },
+  10: { titre: "Le tonneau fou",
+        texte: "Place à l’épreuve du tonneau, mes petits lutins ! Un tonneau est en chute libre au-dessus de la tête de notre bonhomme de neige. Ton but : l’arrêter le plus près possible de la ligne rouge, sans te faire écraser !\n\n" +
+               "Touche l’écran (ou clique, ou appuie sur Espace) au bon moment pour déclencher le frein. Trop tôt, il s’arrête loin de la ligne ; trop tard, il écrase le bonhomme. À toi de bien juger la vitesse ! L’écart restant est mesuré en centimètres, 0 cm étant le record parfait.\n\n" +
+               "Tu pars avec 10 squats sautés, et chaque centimètre d’écart t’en ajoute 1. Si le tonneau t’écrase, ça compte comme 30 cm d’écart. Tu as 3 essais et seul ton meilleur essai est retenu.\n\n" +
+               "Squats sautés : pieds largeur d’épaules, descends en squat puis saute en poussant fort sur les jambes, et amortis la réception en fléchissant. Pas encore à l’aise ? Fais des squats classiques, sans saut.",
+        tonneau: { base: 10, unite: "squats sautés", uniteSingulier: "squat sauté", ecart: 1, penalite: 1, ecrase: 50, essais: 3, vitesse: 1, libelle: "" } },
   13: { titre: "Défi de Tisma n°2",   texte: "Décris ici le deuxième défi de Tisma." },
   14: { titre: "Souplesse",          texte: "Bois régulièrement dans la journée et fais 5 minutes de mobilité des hanches et du dos." },
   15: { titre: "Les burpees",        texte: "Débutant : 5 burpees, sans saut ni pompe.\nIntermédiaire : 8 burpees complets." },

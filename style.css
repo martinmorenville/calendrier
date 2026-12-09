@@ -1513,3 +1513,16 @@ html.fiche-ouverte .grille *::after {
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 }
+
+/* mini-jeu du tonneau (réutilise la mise en page du dino) */
+.tonneau-canvas {
+  max-width: 360px;
+  aspect-ratio: 360 / 440;
+}
+
+.tonneau-commandes .dino-touche {
+  flex: 1 1 auto;
+  max-width: none;
+  padding: 1.1rem 0.6rem;
+  font-size: 1.7rem;
+}

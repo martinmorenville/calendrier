@@ -12,6 +12,7 @@
   var gobeletsEnCours = null; // arrête les animations du jeu des gobelets (si on ferme la fenêtre)
   var chronoEnCours = null; // arrête le chrono de la fenêtre ouverte (si on la ferme en plein jeu)
   var dinoEnCours = null; // arrête la partie de dino (si on ferme la fenêtre en pleine course)
+  var tonneauEnCours = null; // arrête la partie de tonneau (si on ferme la fenêtre en pleine partie)
 
   document.getElementById("titre").textContent = CONFIG.titre;
   document.getElementById("sous-titre").textContent = CONFIG.sousTitre;
@@ -1991,6 +1992,611 @@
     }
   }
 
+  /* ---------- Mini-jeu du tonneau (épreuve du tonneau de Wii Party) ----------
+     Un tonneau est en chute libre au-dessus de la tête du bonhomme de neige (ligne rouge).
+     On appuie (écran, clic ou Espace) pour déclencher le frein : le but est de l’arrêter le plus
+     près possible de la ligne rouge, sans se faire écraser. L’écart est mesuré en centimètres
+     (0 cm = parfait) et ajoute des répétitions au nombre de départ.
+     Réglé dans contenu.js (champ « tonneau » d’un jour) : base, unite, ecart, penalite, ecrase,
+     essais, vitesse, libelle. Tout est calculé à partir de l’heure réelle : si le téléphone rame,
+     le tonneau tombe quand même à la bonne vitesse. */
+  function afficherTonneau(jour, contenu) {
+    var zone = document.getElementById("fiche-tonneau");
+    zone.textContent = "";
+    if (tonneauEnCours) tonneauEnCours();
+    tonneauEnCours = null;
+    var config = contenu.tonneau;
+    zone.hidden = !config;
+    if (!config) return;
+
+    /* --- réglages (valeurs par défaut si le champ est absent ou invalide) --- */
+    var base = Number(config.base);
+    if (!(base >= 0)) base = 10;
+    var unite = config.unite || "";
+    var uniteSingulier = config.uniteSingulier || unite;
+    var ecart = Number(config.ecart);
+    if (!(ecart > 0)) ecart = 1;
+    var penalite = Number(config.penalite);
+    if (!(penalite >= 0)) penalite = 1;
+    var ecrase = Number(config.ecrase);
+    if (!(ecrase >= 0)) ecrase = 30;
+    var essaisMax = Math.round(Number(config.essais));
+    if (!(essaisMax >= 1)) essaisMax = 3;
+    var multiplicateur = Number(config.vitesse);
+    if (!(multiplicateur > 0)) multiplicateur = 1;
+    multiplicateur = Math.min(2, Math.max(0.5, multiplicateur));
+    var libelle = config.libelle ? " " + config.libelle : "";
+    var cle = CLE_STOCKAGE + "-tonneau-chute-" + jour;
+
+    var formatNombre = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
+    var formatCm = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    function nombre(n) { return formatNombre.format(n); }
+    function quantite(n) {
+      var mot = n === 1 ? uniteSingulier : unite;
+      return nombre(n) + (mot ? " " + mot : "");
+    }
+
+    // un essai est enregistré en cm (un seul chiffre après la virgule) ; -1 = écrasé
+    function cmCompte(score) { return score < 0 ? ecrase : score; }
+    function resultatPour(score) {
+      return base + Math.floor(cmCompte(score) / ecart + 1e-9) * penalite;
+    }
+    function texteScore(score) { return score < 0 ? "écrasé" : formatCm.format(score) + " cm"; }
+
+    /* --- constantes du jeu (pixels et secondes) --- */
+    var L = 360, H = 440;
+    var YL = 350;                 // la ligne rouge (le haut de la tête du bonhomme)
+    var SOL = 426;
+    var PXCM = 2.5;               // 1 cm = 2,5 px
+    var TON_W = 60, TON_H = 68;   // taille du tonneau
+    var G0 = 520 * multiplicateur * multiplicateur;   // gravité (px/s²)
+    var FREIN = 1500 * multiplicateur * multiplicateur; // force du frein (px/s²)
+
+    var style = getComputedStyle(document.documentElement);
+    function couleur(nom, defaut) {
+      return (style.getPropertyValue(nom) || "").trim() || defaut;
+    }
+    var C = {
+      nuit: couleur("--nuit", "#0b1d3a"),
+      glace: couleur("--glace-fond", "#1c3f6e"),
+      neige: couleur("--neige", "#eef4fa"),
+      rouge: couleur("--rouge", "#c8202f"),
+      sapin: couleur("--sapin-clair", "#3fae7a"),
+      or: couleur("--or", "#ffcc4d"),
+      argent: couleur("--argent", "#cfd9e3")
+    };
+    var ROUGE_LIGNE = "#ff3b47";
+
+    var scores = lireListe(cle)
+      .filter(function (n) { return isFinite(n) && (n === -1 || n >= 0); })
+      .slice(0, essaisMax);
+
+    var partie = null;
+    var image = null;
+    var dernierImage = 0;
+    var ecouteurs = false;
+    var flocons = [];
+    var i;
+    for (i = 0; i < 24; i++) {
+      flocons.push({ x: Math.random() * L, y: Math.random() * SOL, r: 1 + Math.random() * 1.4, v: 10 + Math.random() * 16 });
+    }
+
+    /* --- éléments de la fenêtre --- */
+    var rappel = document.createElement("p");
+    rappel.className = "chrono-cible";
+    rappel.textContent = "Freine le tonneau au plus près de la ligne rouge, sans te faire écraser. Tu pars avec " +
+      quantite(base) + libelle + ". " +
+      (ecart === 1 ? "Chaque centimètre" : "Chaque tranche de " + nombre(ecart) + " cm") +
+      " d’écart t’en ajoute " + nombre(penalite) + ". Écrasé : " + nombre(ecrase) + " cm comptés" +
+      (essaisMax > 1 ? ". " + essaisMax + " essais : seul ton meilleur essai compte." : ".");
+
+    var canvas = document.createElement("canvas");
+    canvas.className = "dino-canvas tonneau-canvas";
+    var ratio = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = L * ratio;
+    canvas.height = H * ratio;
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", "Jeu du tonneau : appuie pour freiner le tonneau le plus près possible de la ligne rouge");
+    var ctx = canvas.getContext("2d");
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+
+    // un canvas caché, dessiné une seule fois (décor, tonneau, bonhomme)
+    function creerCanvas(largeur, hauteur, dessin) {
+      var c = document.createElement("canvas");
+      c.width = largeur * ratio;
+      c.height = hauteur * ratio;
+      var g = c.getContext("2d");
+      g.setTransform(ratio, 0, 0, ratio, 0, 0);
+      dessin(g);
+      return c;
+    }
+
+    var decor = creerCanvas(L, H, function (g) {
+      var fond = g.createLinearGradient(0, 0, 0, SOL);
+      fond.addColorStop(0, C.nuit);
+      fond.addColorStop(1, C.glace);
+      g.fillStyle = fond;
+      g.fillRect(0, 0, L, H);
+      g.fillStyle = "rgba(255, 255, 255, 0.55)"; // étoiles
+      var k;
+      for (k = 0; k < 36; k++) g.fillRect(Math.random() * (L - 40), Math.random() * (YL - 80), 1.5, 1.5);
+      g.fillStyle = C.argent; // lune
+      g.beginPath();
+      g.arc(60, 150, 12, 0, Math.PI * 2);
+      g.fill();
+      var neige = g.createLinearGradient(0, SOL, 0, H); // sol enneigé
+      neige.addColorStop(0, "#dbe6f1");
+      neige.addColorStop(1, "#bcccdd");
+      g.fillStyle = neige;
+      g.fillRect(0, SOL - 2, L, H - SOL + 2);
+
+      // règle graduée (un trait tous les 10 cm, depuis la ligne rouge)
+      g.strokeStyle = "rgba(238, 244, 250, 0.55)";
+      g.fillStyle = "rgba(238, 244, 250, 0.75)";
+      g.lineWidth = 1.5;
+      g.font = "700 11px 'Barlow Condensed', 'Arial Narrow', sans-serif";
+      g.textAlign = "right";
+      g.textBaseline = "middle";
+      for (k = 1; YL - k * 10 * PXCM > 6; k++) {
+        var y = YL - k * 10 * PXCM;
+        var grand = k % 5 === 0;
+        g.beginPath();
+        g.moveTo(L, y);
+        g.lineTo(L - (grand ? 16 : 8), y);
+        g.stroke();
+        if (grand) g.fillText(k * 10 + " cm", L - 20, y);
+      }
+
+      // la ligne rouge
+      g.shadowColor = ROUGE_LIGNE;
+      g.shadowBlur = 8;
+      g.fillStyle = ROUGE_LIGNE;
+      g.fillRect(0, YL - 1.5, L, 3);
+      g.shadowBlur = 0;
+      g.fillStyle = ROUGE_LIGNE;
+      g.font = "800 12px 'Barlow Condensed', 'Arial Narrow', sans-serif";
+      g.fillText("0 cm", L - 6, YL + 10);
+    });
+
+    var spriteTonneau = creerCanvas(TON_W, TON_H, function (g) {
+      function corps() {
+        g.beginPath();
+        g.moveTo(8, 3);
+        g.lineTo(TON_W - 8, 3);
+        g.bezierCurveTo(TON_W + 2, 22, TON_W + 2, TON_H - 22, TON_W - 8, TON_H - 2);
+        g.lineTo(8, TON_H - 2);
+        g.bezierCurveTo(-2, TON_H - 22, -2, 22, 8, 3);
+        g.closePath();
+      }
+      g.save();
+      corps();
+      g.clip();
+      g.fillStyle = "#a0682f";
+      g.fillRect(0, 0, TON_W, TON_H);
+      g.strokeStyle = "#7a4a1f"; // lattes de bois
+      g.lineWidth = 1.5;
+      for (var k = 1; k < 5; k++) {
+        g.beginPath();
+        g.moveTo((TON_W / 5) * k, 0);
+        g.lineTo((TON_W / 5) * k, TON_H);
+        g.stroke();
+      }
+      g.fillStyle = "rgba(255, 255, 255, 0.16)"; // reflet
+      g.fillRect(10, 0, 9, TON_H);
+      g.fillStyle = C.argent; // cerclages métalliques
+      g.fillRect(0, 13, TON_W, 6);
+      g.fillRect(0, TON_H / 2 - 3, TON_W, 6);
+      g.fillRect(0, TON_H - 19, TON_W, 6);
+      g.restore();
+      corps();
+      g.strokeStyle = "#3a2410";
+      g.lineWidth = 2.5;
+      g.stroke();
+      g.fillStyle = "#8a5a2b"; // dessus du tonneau
+      g.beginPath();
+      g.ellipse(TON_W / 2, 4, TON_W / 2 - 9, 4.5, 0, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+    });
+
+    var spriteBonhomme = creerCanvas(55, 80, function (g) {
+      g.scale(1.25, 1.25);
+      g.fillStyle = C.neige;
+      g.strokeStyle = C.argent;
+      g.lineWidth = 1.5;
+      g.beginPath(); g.arc(22, 48, 15, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.beginPath(); g.arc(22, 26, 11, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.strokeStyle = "#6b4a2b";
+      g.lineWidth = 2;
+      g.beginPath(); g.moveTo(8, 46); g.lineTo(0, 38); g.moveTo(36, 46); g.lineTo(44, 38); g.stroke();
+      g.fillStyle = C.rouge;
+      g.beginPath(); g.moveTo(11, 21); g.lineTo(33, 21); g.lineTo(29, 5); g.closePath(); g.fill();
+      g.fillStyle = C.neige;
+      g.fillRect(10, 19, 24, 4);
+      g.beginPath(); g.arc(29, 5, 3.2, 0, Math.PI * 2); g.fill();
+      g.fillStyle = C.rouge;
+      g.fillRect(10, 35, 24, 5);
+      g.fillRect(28, 38, 5, 13);
+      g.fillStyle = "#1c2230";
+      g.beginPath(); g.arc(18, 26, 1.5, 0, Math.PI * 2); g.arc(26, 26, 1.5, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(20, 47, 1.7, 0, Math.PI * 2); g.arc(20, 54, 1.7, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#f08a24";
+      g.beginPath(); g.moveTo(22, 28); g.lineTo(32, 30.5); g.lineTo(22, 32); g.closePath(); g.fill();
+    });
+
+    var aide = document.createElement("p");
+    aide.className = "dino-aide";
+    aide.textContent = "Quand le tonneau tombe, touche l’écran, clique ou appuie sur Espace pour freiner. Un seul frein par essai !";
+
+    var commandes = document.createElement("div");
+    commandes.className = "dino-commandes tonneau-commandes";
+    commandes.hidden = true;
+    var boutonFrein = document.createElement("button");
+    boutonFrein.type = "button";
+    boutonFrein.className = "de-bouton dino-touche";
+    boutonFrein.textContent = "Freiner !";
+    commandes.appendChild(boutonFrein);
+
+    var bouton = document.createElement("button");
+    bouton.type = "button";
+    bouton.className = "de-bouton";
+
+    var annonce = document.createElement("p");
+    annonce.className = "de-annonce";
+    annonce.setAttribute("role", "status");
+
+    var montant = document.createElement("p");
+    montant.className = "piece-enjeu";
+
+    var details = document.createElement("ol");
+    details.className = "de-historique";
+
+    /* --- la physique (tout est calculé à partir du temps écoulé, pas des images) --- */
+    // position du bas du tonneau, t secondes après le lâcher
+    function positionBas(p, t) {
+      if (t <= 0) return p.y0;
+      if (p.tb === null || t < p.tb) return p.y0 + 0.5 * p.g * t * t;
+      var tau = Math.min(t - p.tb, p.ts);
+      return p.yb + p.vb * tau - 0.5 * FREIN * tau * tau;
+    }
+
+    function vitesseTonneau(p, t) {
+      if (t <= 0) return 0;
+      if (p.tb === null || t < p.tb) return p.g * t;
+      return Math.max(0, p.vb - FREIN * (t - p.tb));
+    }
+
+    function nouvellePartie(inactif) {
+      var p = {
+        inactif: !!inactif, phase: "attente", fin: false, resultat: null, tFin: 0,
+        y0: 100 + Math.random() * 40,                   // hauteur de départ (change à chaque essai)
+        g: G0 * (0.85 + Math.random() * 0.35),          // vitesse de chute (change à chaque essai)
+        tb: null, yb: 0, vb: 0, ts: 0, tHit: 0, yFin: 0, ecrase: false,
+        debut: performance.now(), T0: 0, msg: "", msgDebut: 0
+      };
+      p.T0 = p.debut + (1100 + Math.random() * 1200); // le tonneau est lâché au bout de 1 à 2 s
+      p.tHit = Math.sqrt(2 * (YL - p.y0) / p.g);      // impact si on ne freine pas
+      return p;
+    }
+
+    // l’appui sur « freiner », à l’instant réel où il a eu lieu
+    function freiner(horodatage) {
+      var p = partie;
+      if (!p || p.inactif || p.fin) return;
+      var maintenant = performance.now();
+      if (!(horodatage > 0 && Math.abs(maintenant - horodatage) < 150)) horodatage = maintenant;
+      var tb = (horodatage - p.T0) / 1000;
+      if (p.tb !== null) return;
+      if (tb <= 0) {
+        p.msg = "Attends la chute !";
+        p.msgDebut = maintenant;
+        return;
+      }
+      if (tb >= p.tHit) return;
+      p.tb = tb;
+      p.vb = p.g * tb;
+      p.yb = p.y0 + 0.5 * p.g * tb * tb;
+      p.ts = p.vb / FREIN;
+      p.yFin = p.yb + (p.vb * p.vb) / (2 * FREIN);
+      if (p.yFin > YL + 0.02) {
+        p.ecrase = true;
+        var disc = p.vb * p.vb - 2 * FREIN * (YL - p.yb);
+        p.tHit = tb + (p.vb - Math.sqrt(Math.max(0, disc))) / FREIN;
+      }
+    }
+
+    // vérifie si l’essai est fini (appelé à chaque image)
+    function verifierFin(p, t, maintenant) {
+      if (p.fin) return;
+      if (p.tb === null) {
+        if (t >= p.tHit) finir(p, -1, maintenant);
+      } else if (p.ecrase) {
+        if (t >= p.tHit) finir(p, -1, maintenant);
+      } else if (t >= p.tb + p.ts) {
+        var cm = Math.max(0, (YL - p.yFin) / PXCM);
+        finir(p, Math.round(cm * 10) / 10, maintenant);
+      }
+    }
+
+    /* --- dessin --- */
+    var POLICE_HUD = "italic 800 22px 'Barlow Condensed', 'Arial Narrow', sans-serif";
+    var POLICE_TITRE = "italic 800 44px 'Barlow Condensed', 'Arial Narrow', sans-serif";
+    var POLICE_SOUS_TITRE = "italic 800 24px 'Barlow Condensed', 'Arial Narrow', sans-serif";
+
+    function dessinerBonhomme(sy) {
+      ctx.save();
+      ctx.translate(L / 2, YL + 76);
+      ctx.scale(1 + (1 - sy) * 0.5, sy);
+      ctx.drawImage(spriteBonhomme, -27.5, -80, 55, 80);
+      ctx.restore();
+    }
+
+    function dessiner(maintenant, dt) {
+      var p = partie;
+      var t = (maintenant - p.T0) / 1000;
+      var k;
+      var bas = p.inactif ? p.y0 : Math.min(YL, positionBas(p, t));
+      var ecraseVisible = p.fin && p.resultat < 0;
+      var secoue = ecraseVisible && maintenant - p.tFin < 450;
+
+      ctx.save();
+      if (secoue) ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
+      ctx.drawImage(decor, 0, 0, L, H);
+
+      ctx.fillStyle = "rgba(255, 255, 255, 0.75)";
+      for (k = 0; k < flocons.length; k++) {
+        var f = flocons[k];
+        f.y += f.v * dt;
+        if (f.y > SOL) { f.y = -3; f.x = Math.random() * L; }
+        ctx.fillRect(f.x, f.y, f.r * 1.6, f.r * 1.6);
+      }
+
+      // corde (tant que le tonneau est suspendu) ou traînées de vitesse (pendant la chute)
+      var vit = p.inactif ? 0 : vitesseTonneau(p, t);
+      if (t <= 0) {
+        ctx.strokeStyle = "#cdb98a";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(L / 2, 0);
+        ctx.lineTo(L / 2, bas - TON_H + 3);
+        ctx.stroke();
+      } else if (vit > 120 && !p.fin) {
+        ctx.fillStyle = "rgba(238, 244, 250, 0.18)";
+        var longueur = Math.min(90, vit * 0.12);
+        ctx.fillRect(L / 2 - 20, bas - TON_H - longueur, 3, longueur);
+        ctx.fillRect(L / 2, bas - TON_H - longueur * 1.2, 3, longueur * 1.2);
+        ctx.fillRect(L / 2 + 20, bas - TON_H - longueur, 3, longueur);
+      }
+
+      dessinerBonhomme(ecraseVisible ? 0.55 : 1);
+      ctx.drawImage(spriteTonneau, L / 2 - TON_W / 2, bas - TON_H, TON_W, TON_H);
+
+      if (ecraseVisible) { // étoiles de l’impact
+        ctx.fillStyle = C.or;
+        for (k = 0; k < 6; k++) {
+          var a = (k / 6) * Math.PI * 2 + (maintenant - p.tFin) / 300;
+          ctx.fillRect(L / 2 + Math.cos(a) * 48 - 3, YL - 10 + Math.sin(a) * 18 - 3, 6, 6);
+        }
+      }
+
+      // mesure de l’écart (trait entre le bas du tonneau et la ligne rouge)
+      if (p.fin && p.resultat >= 0 && p.yFin < YL - 3) {
+        var x = L / 2 - TON_W / 2 - 14;
+        ctx.strokeStyle = C.or;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x, p.yFin); ctx.lineTo(x, YL);
+        ctx.moveTo(x - 6, p.yFin); ctx.lineTo(x + 6, p.yFin);
+        ctx.moveTo(x - 6, YL); ctx.lineTo(x + 6, YL);
+        ctx.stroke();
+      }
+
+      if (p.msg && maintenant - p.msgDebut < 900) {
+        ctx.font = POLICE_SOUS_TITRE;
+        ctx.textAlign = "center";
+        ctx.fillStyle = C.neige;
+        ctx.fillText(p.msg, L / 2, 215);
+      }
+      ctx.restore();
+
+      ctx.font = POLICE_HUD;
+      ctx.textBaseline = "alphabetic";
+      ctx.textAlign = "left";
+      ctx.fillStyle = C.or;
+      ctx.fillText("ESSAI " + Math.min(essaisMax, scores.length + (p.fin || p.inactif ? 0 : 1)) + "/" + essaisMax, 14, 28);
+      if (scores.length) {
+        ctx.fillStyle = C.neige;
+        ctx.fillText("MEILLEUR " + texteScore(meilleur()), 14, 52);
+      }
+
+      if (p.fin) {
+        ctx.fillStyle = "rgba(11, 29, 58, 0.5)";
+        ctx.fillRect(0, 96, L, 96);
+        ctx.textAlign = "center";
+        ctx.font = POLICE_TITRE;
+        if (p.resultat < 0) {
+          ctx.fillStyle = "#ff7b7b";
+          ctx.fillText("ÉCRASÉ !", L / 2, 146);
+          ctx.fillStyle = C.neige;
+          ctx.font = POLICE_SOUS_TITRE;
+          ctx.fillText("Compté : " + nombre(ecrase) + " cm", L / 2, 178);
+        } else {
+          ctx.fillStyle = p.resultat < 0.05 ? "#7ee2a8" : C.or;
+          ctx.fillText(p.resultat < 0.05 ? "PARFAIT !" : formatCm.format(p.resultat) + " cm", L / 2, 146);
+          ctx.fillStyle = C.neige;
+          ctx.font = POLICE_SOUS_TITRE;
+          ctx.fillText(p.resultat < 0.05 ? "0,0 cm d’écart" : "d’écart avec la ligne rouge", L / 2, 178);
+        }
+      } else if (p.inactif) {
+        ctx.textAlign = "center";
+        ctx.fillStyle = C.neige;
+        ctx.font = POLICE_SOUS_TITRE;
+        ctx.fillText("Appuie sur Démarrer", L / 2, 215);
+      } else if (t < 0 && !p.msg) {
+        ctx.textAlign = "center";
+        ctx.fillStyle = C.neige;
+        ctx.font = POLICE_TITRE;
+        ctx.fillText("PRÊT ?", L / 2, 215);
+      }
+    }
+
+    /* --- déroulement --- */
+    function boucle() {
+      if (!partie || partie.inactif) return;
+      var maintenant = performance.now();
+      var dt = Math.min(0.05, Math.max(0, (maintenant - dernierImage) / 1000));
+      dernierImage = maintenant;
+      var t = (maintenant - partie.T0) / 1000;
+      verifierFin(partie, t, maintenant);
+      dessiner(maintenant, dt);
+      // on continue un instant après la fin pour jouer l’animation de l’impact
+      if (!partie.fin || maintenant - partie.tFin < 1100) image = requestAnimationFrame(boucle);
+      else image = null;
+    }
+
+    function meilleur() {
+      var best = scores[0];
+      scores.forEach(function (s) { if (cmCompte(s) < cmCompte(best)) best = s; });
+      return best;
+    }
+
+    function mettreAJour() {
+      var enJeu = !!partie && !partie.inactif && !partie.fin;
+      var termine = scores.length >= essaisMax;
+
+      commandes.hidden = !enJeu;
+      bouton.hidden = enJeu || termine;
+      bouton.textContent = scores.length
+        ? "Rejouer (" + (scores.length + 1) + "/" + essaisMax + ")"
+        : "Démarrer";
+      aide.hidden = termine;
+
+      details.textContent = "";
+      montant.hidden = !scores.length;
+      if (!scores.length) return;
+
+      var best = meilleur();
+      var total = resultatPour(best);
+      var paliers = Math.floor(cmCompte(best) / ecart + 1e-9);
+      var lignes = [];
+      if (scores.length > 1) lignes.push("Essais : " + scores.map(texteScore).join(" · "));
+      lignes.push("Meilleur essai : " + (best < 0 ? "écrasé (" + nombre(ecrase) + " cm comptés)" : formatCm.format(best) + " d’écart"));
+      lignes.push("Calcul : " + nombre(base) + " + " + nombre(paliers) + " × " + nombre(penalite) + " = " + quantite(total));
+      lignes.forEach(function (texte) {
+        var ligne = document.createElement("li");
+        ligne.textContent = texte;
+        details.appendChild(ligne);
+      });
+
+      montant.textContent = (termine ? "À faire : " : "Pour l’instant : ") + quantite(total) + libelle;
+      montant.classList.toggle("piece-enjeu--final", termine);
+    }
+
+    // résultat : cm d’écart, ou -1 si écrasé. Enregistré tout de suite.
+    function finir(p, resultat, maintenant) {
+      if (p.fin) return;
+      p.fin = true;
+      p.resultat = resultat;
+      p.tFin = maintenant || performance.now();
+      brancher(false);
+      tonneauEnCours = null;
+      scores.push(resultat);
+      ecrireListe(cle, scores);
+      annonce.textContent = resultat < 0
+        ? "Écrasé ! Compté : " + nombre(ecrase) + " cm. Il te reste " + quantite(resultatPour(resultat)) + libelle + " avec cet essai."
+        : "Écart : " + formatCm.format(resultat) + " cm. Il te reste " + quantite(resultatPour(resultat)) + libelle + " avec cet essai.";
+      mettreAJour();
+    }
+
+    // fermer la fenêtre en cours d’essai = essai perdu (compté comme écrasé)
+    function abandonner() {
+      if (partie && !partie.inactif && !partie.fin) {
+        if (image) cancelAnimationFrame(image);
+        image = null;
+        finir(partie, -1, performance.now());
+      }
+    }
+
+    function surClavier(evenement) {
+      if (evenement.key === " " || evenement.key === "ArrowDown" || evenement.key === "ArrowUp") {
+        evenement.preventDefault();
+        if (!evenement.repeat) freiner(evenement.timeStamp);
+      }
+    }
+
+    function brancher(oui) {
+      if (oui && !ecouteurs) document.addEventListener("keydown", surClavier);
+      else if (!oui && ecouteurs) document.removeEventListener("keydown", surClavier);
+      ecouteurs = oui;
+    }
+
+    function demarrer() {
+      if (scores.length >= essaisMax || (partie && !partie.inactif && !partie.fin)) return;
+      if (image) cancelAnimationFrame(image);
+      partie = nouvellePartie(false);
+      annonce.textContent = "C’est parti !";
+      tonneauEnCours = abandonner;
+      brancher(true);
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      mettreAJour();
+      canvas.scrollIntoView({ block: "center" }); // pour voir tout le tonneau sur téléphone
+      dernierImage = performance.now();
+      dessiner(dernierImage, 0);
+      image = requestAnimationFrame(boucle);
+    }
+
+    bouton.addEventListener("click", demarrer);
+
+    // un appui long sur téléphone ouvre un menu (copier, enregistrer l’image…) et fige le jeu
+    [canvas, boutonFrein].forEach(function (element) {
+      element.addEventListener("contextmenu", function (evenement) { evenement.preventDefault(); });
+    });
+    canvas.addEventListener("pointerdown", function (evenement) {
+      if (!partie || partie.inactif || partie.fin) return;
+      evenement.preventDefault();
+      freiner(evenement.timeStamp);
+    });
+    boutonFrein.addEventListener("pointerdown", function (evenement) {
+      evenement.preventDefault();
+      freiner(evenement.timeStamp);
+    });
+
+    // écran de départ (ou résultat du dernier essai si la page est rechargée)
+    partie = nouvellePartie(true);
+    dessiner(performance.now(), 0);
+    mettreAJour();
+    if (scores.length >= essaisMax) {
+      annonce.textContent = "Épreuve jouée. Meilleur essai : " + texteScore(meilleur()) + ".";
+    }
+
+    zone.appendChild(rappel);
+    zone.appendChild(canvas);
+    zone.appendChild(aide);
+    zone.appendChild(commandes);
+    zone.appendChild(bouton);
+    zone.appendChild(annonce);
+    zone.appendChild(montant);
+    zone.appendChild(details);
+
+    if (modeTest) {
+      window.__tonneauEtat = function () { return partie; }; // sert aux tests automatiques
+      var remise = document.createElement("button");
+      remise.type = "button";
+      remise.className = "de-reset";
+      remise.textContent = "Remettre le tonneau à zéro (mode test)";
+      remise.addEventListener("click", function () {
+        if (partie && !partie.inactif && !partie.fin) return;
+        scores.length = 0;
+        ecrireListe(cle, scores);
+        annonce.textContent = "";
+        partie = nouvellePartie(true);
+        dessiner(performance.now(), 0);
+        mettreAJour();
+      });
+      zone.appendChild(remise);
+    }
+  }
+
   /* ---------- Vidéos YouTube des participants ---------- */
   function trouverParticipant(nom) {
     var cle = String(nom || "").trim().toLowerCase();
@@ -2192,6 +2798,7 @@
     afficherGobelets(jour, contenu);
     afficherJustePrix(jour, contenu);
     afficherDino(jour, contenu);
+    afficherTonneau(jour, contenu);
     afficherVideos(contenu);
 
     document.documentElement.classList.add("fiche-ouverte"); // met le décor en pause (voir style.css)
@@ -2233,6 +2840,7 @@
     if (chronoEnCours) chronoEnCours(); // fermer la fenêtre pendant le chrono = l’arrêter
     if (gobeletsEnCours) gobeletsEnCours(); // et couper les animations des gobelets
     if (dinoEnCours) dinoEnCours(); // et terminer la partie de dino (le score est gardé)
+    if (tonneauEnCours) tonneauEnCours(); // et terminer la partie de tonneau (le score est gardé)
     document.getElementById("fiche-videos").textContent = ""; // arrête une vidéo en cours
     afficher();
     // le tableau est redessiné : on rend le focus à la case qu’on vient de fermer
@@ -2246,6 +2854,7 @@
   window.addEventListener("pagehide", function () {
     if (chronoEnCours) chronoEnCours();
     if (dinoEnCours) dinoEnCours();
+    if (tonneauEnCours) tonneauEnCours();
   });
 
   document.getElementById("fiche-fermer").addEventListener("click", fermerFiche);
