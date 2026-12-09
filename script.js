@@ -2092,12 +2092,6 @@
     /* --- éléments de la fenêtre --- */
     var rappel = document.createElement("p");
     rappel.className = "chrono-cible";
-    rappel.textContent = "Freine le tonneau au plus près de la ligne rouge, sans te faire écraser. Tu pars avec " +
-      quantite(base) + libelle + ". " +
-      (ecart === 1 ? "Chaque centimètre" : "Chaque tranche de " + nombre(ecart) + " cm") +
-      " d’écart t’en ajoute " + nombre(penalite) + ". Écrasé : " + nombre(ecrase) + " cm comptés" +
-      (essaisMax > 1 ? ". " + essaisMax + " essais : seul ton meilleur essai compte." : ".");
-
     var canvas = document.createElement("canvas");
     canvas.className = "dino-canvas tonneau-canvas";
     var ratio = Math.min(2, window.devicePixelRatio || 1);

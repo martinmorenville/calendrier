@@ -15,7 +15,7 @@ const CONFIG = {
      Exemple : deverrouilles: [6]  ou  deverrouilles: [6, 13]
      Pour la reverrouiller, retire simplement son numéro de la liste.
      (Après modification, envoie le fichier sur GitHub : le site se met à jour en ~1 minute.) */
-  deverrouilles: [],
+  deverrouilles: [10],
 
   /* Épreuves spéciales : une case flamboyante tous les N jours, à partir d’un jour donné.
      Ici : le 6, puis le 13, le 20 et le 27 décembre (des dimanches en 2026, donc en bout de ligne).
@@ -299,17 +299,15 @@ const JOURS = {
         unite: "secondes de jumping jacks",
         uniteSingulier: "seconde de jumping jack"
       } },
-  9:  { titre: "Santa dino !",
+  9:  { titre: "Santa dino ! (10 pts)",
         texte: "Aujourd'hui on rend honneur à un classique des petits jeux, le dino Google ! Tu pars avec 5km de course et ton but c'est de faire courir un max le dino (il s'appelle Bob), 1 point vaut 1 mètre et à la fin on soustrait la distance avec tes points !\n\n" +
                " Saute par-dessus les sapins avec Espace ou la flèche du haut, et baisse-toi avec la flèche du bas quand un oiseau arrive. Sur téléphone, utilise les boutons sous le jeu.\n\n" +
                "Trois essais, le troisième est définitif, alors concentre-toi !",
         dino: { base: 5, unite: "km", uniteSingulier: "km", points: 1, retrait: 1, retraitUnite: "m", minimum: 0, essais: 3, vitesse: 1, oiseaux: true, libelle: "de course" } },
-  10: { titre: "Le tonneau fou",
-        texte: "Place à l’épreuve du tonneau, mes petits lutins ! Un tonneau est en chute libre au-dessus de la tête de notre bonhomme de neige. Ton but : l’arrêter le plus près possible de la ligne rouge, sans te faire écraser !\n\n" +
-               "Touche l’écran (ou clique, ou appuie sur Espace) au bon moment pour déclencher le frein. Trop tôt, il s’arrête loin de la ligne ; trop tard, il écrase le bonhomme. À toi de bien juger la vitesse ! L’écart restant est mesuré en centimètres, 0 cm étant le record parfait.\n\n" +
-               "Tu pars avec 10 squats sautés, et chaque centimètre d’écart t’en ajoute 1. Si le tonneau t’écrase, ça compte comme 30 cm d’écart. Tu as 3 essais et seul ton meilleur essai est retenu.\n\n" +
-               "Squats sautés : pieds largeur d’épaules, descends en squat puis saute en poussant fort sur les jambes, et amortis la réception en fléchissant. Pas encore à l’aise ? Fais des squats classiques, sans saut.",
-        tonneau: { base: 10, unite: "squats sautés", uniteSingulier: "squat sauté", ecart: 1, penalite: 1, ecrase: 50, essais: 3, vitesse: 1, inertie: 0, libelle: "" } },
+  10: { titre: "Le tonneau des neiges ! (5 pts)",
+        texte: "Suite à certaines plaintes, on va revenir sur plus simple (et sans bug) pour aujourd'hui ! Un tonneau est en chute libre au-dessus de la tête de notre bonhomme de neige. Votre but : l’arrêter le plus près possible de la ligne rouge, sans te faire écraser ! (Toute ressemblance avec des mini-jeux existants ne saurait être que fortuite.)\n\n" +
+               "Tu pars avec 1min30 planche commando, et chaque centimètre d’écart t’ajoute 1s. Si le tonneau t’écrase, ça compte comme 100 cm d’écart. Tu as 3 essais et seul ton meilleur essai est retenu.",
+        tonneau: { base: 90, unite: "secondes planche commando", uniteSingulier: "planche commando", ecart: 1, penalite: 1, ecrase: 100, essais: 3, vitesse: 1, inertie: 0.6, libelle: "" } },
   13: { titre: "Défi de Tisma n°2",   texte: "Décris ici le deuxième défi de Tisma." },
   14: { titre: "Souplesse",          texte: "Bois régulièrement dans la journée et fais 5 minutes de mobilité des hanches et du dos." },
   15: { titre: "Les burpees",        texte: "Débutant : 5 burpees, sans saut ni pompe.\nIntermédiaire : 8 burpees complets." },
