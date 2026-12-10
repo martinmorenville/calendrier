@@ -339,7 +339,7 @@ const JOURS = {
                "Tu pars avec 1min30 planche commando, et chaque centimètre d’écart t’ajoute 1s. Si le tonneau t’écrase, ça compte comme 100 cm d’écart. Tu as 3 essais et seul ton meilleur essai est retenu.",
         tonneau: { base: 90, unite: "secondes planche commando", uniteSingulier: "planche commando", ecart: 1, penalite: 1, ecrase: 100, essais: 3, vitesse: 1, inertie: 0.6, libelle: "" } },
   11: { titre: "La pêche aux canards !",
-        texte: "Direction la fête foraine, mes petits lutins ! Sept canards flottent tranquillement sur le bassin et chacun cache un exercice : 2 faciles, 2 moyens, 2 difficiles et 1 extrême. Impossible de savoir lequel est lequel, c'est le hasard qui décide !\n\n" +
+        texte: "Direction la fête foraine, mes petits sportifs ! Sept canards flottent tranquillement sur le bassin et chacun cache un exercice : 2 faciles, 2 moyens, 2 difficiles et 1 extrême. Impossible de savoir lequel est lequel, c'est le hasard qui décide !\n\n" +
                "Tu en pêches 3 et ils forment ton programme du jour, à faire dans l'ordre où tu les as pêchés. Alors, tu tentes ta chance ?",
         canards: {
           aPecher: 3,
