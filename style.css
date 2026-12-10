@@ -1526,3 +1526,99 @@ html.fiche-ouverte .grille *::after {
   padding: 1.1rem 0.6rem;
   font-size: 1.7rem;
 }
+
+/* mini-jeu de la pêche aux canards */
+.peche-canvas {
+  max-width: 360px;
+  aspect-ratio: 360 / 316;
+  touch-action: manipulation; /* on peut faire défiler la fenêtre en glissant sur le jeu */
+  cursor: pointer;
+}
+
+.peche-legende {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  justify-content: center;
+  margin: 0 0 0.9rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+  color: #3a4f6b;
+}
+
+.peche-pastille {
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 0.35em;
+  border-radius: 50%;
+  vertical-align: -0.05em;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.8);
+}
+
+.peche-titre {
+  margin: 0.9rem 0 0.5rem;
+  font-family: "Barlow Condensed", "Arial Narrow", sans-serif;
+  font-style: italic;
+  font-weight: 800;
+  font-size: 1.4rem;
+  text-transform: uppercase;
+  color: var(--nuit);
+}
+
+.peche-liste {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.peche-ticket {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.7rem 0.8rem;
+  background: #fff;
+  border-left: 6px solid var(--couleur, #aab7c8);
+  border-radius: 8px;
+  box-shadow: 0 3px 0 rgba(11, 29, 58, 0.15);
+}
+
+.peche-ticket--vide {
+  background: transparent;
+  border: 2px dashed #aab7c8;
+  box-shadow: none;
+  color: #6b7d94;
+  font-style: italic;
+}
+
+.peche-badge {
+  flex: none;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: var(--couleur);
+  font-family: "Barlow Condensed", "Arial Narrow", sans-serif;
+  font-weight: 800;
+  font-size: 0.95rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.peche-ticket-texte { font-weight: 700; }
+
+@keyframes peche-apparition {
+  from { transform: scale(0.94); opacity: 0; }
+  to   { transform: none; opacity: 1; }
+}
+
+.peche-ticket--nouveau { animation: peche-apparition 0.35s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .peche-ticket--nouveau { animation: none; }
+}
+
+.peche-liste + .de-annonce { margin-top: 0.9rem; }

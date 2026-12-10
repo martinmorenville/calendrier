@@ -209,6 +209,36 @@ const PARTICIPANTS = [
               À chaque essai, la hauteur de départ, le moment du lâcher et la vitesse de chute changent
               un peu : impossible d’apprendre la durée par cœur. Les essais sont gardés dans le
               navigateur : fermer la fenêtre en pleine chute compte comme un essai « écrasé ».
+   - canards : (facultatif) la pêche aux canards, comme à la fête foraine : des canards flottent sur le
+              bassin, on en pêche quelques-uns et chacun cache un exercice. Les exercices pêchés forment
+              le programme à faire. C’est un jeu de chance : tous les canards se ressemblent. Exemple :
+                canards: {
+                  aPecher: 3,
+                  niveaux: [
+                    { nom: "Facile",    couleur: "#43b581", exos: ["20 squats", "30 secondes de planche"] },
+                    { nom: "Moyen",     couleur: "#f5a524", exos: ["40 squats", "1 minute de planche"] },
+                    { nom: "Difficile", couleur: "#e5484d", exos: ["20 burpees", "40 fentes"] },
+                    { nom: "Extrême",   couleur: "#9b5de5", exos: ["50 burpees"] }
+                  ],
+                  consigne: "Enchaîne tes 3 exercices, avec 1 minute de pause entre chaque."
+                }
+              ici : 7 canards (un canard par exercice : 2 faciles, 2 moyens, 2 difficiles, 1 extrême),
+              on en pêche 3.
+              · aPecher  : le nombre de canards à pêcher (3 par défaut)
+              · niveaux  : la liste des difficultés, dans l’ordre que tu veux. Tu peux en ajouter, en
+                           retirer ou en renommer (« Débutant », « Boss »…). Pour chacune :
+                  · nom     : le nom affiché sur l’étiquette (« Facile »…)
+                  · couleur : (facultatif) sa couleur, au format #rrggbb
+                  · exos    : la liste des exercices de ce niveau. Il y a un canard par exercice :
+                              ajoute ou retire des exercices pour changer le nombre de canards.
+                  · canards : (facultatif) le nombre de canards de ce niveau, si tu veux en mettre
+                              moins que d’exercices (ex. 5 exercices mais 2 canards : les 2 exercices
+                              cachés sont tirés au sort, une fois pour toutes pour cette case).
+              · titre    : (facultatif) le titre de la liste, « Ton programme » par défaut
+              · consigne : (facultatif) un message affiché quand le programme est prêt (pauses, ordre…)
+              · vitesse  : (facultatif) la vitesse des canards, de 0.3 (très lent) à 3. 1 par défaut.
+              Le tirage est gardé dans le navigateur : fermer la fenêtre ou recharger la page ne permet
+              pas de repêcher. Le nombre total de canards est limité à 40.
    - videos : (facultatif) les vidéos YouTube des participants, affichées sous le texte
               quand la case est ouverte. Exemple :
                 videos: [
@@ -308,6 +338,20 @@ const JOURS = {
         texte: "Suite à certaines plaintes, on va revenir sur plus simple (et sans bug) pour aujourd'hui ! Un tonneau est en chute libre au-dessus de la tête de notre bonhomme de neige. Votre but : l’arrêter le plus près possible de la ligne rouge, sans te faire écraser ! (Toute ressemblance avec des mini-jeux existants ne saurait être que fortuite.)\n\n" +
                "Tu pars avec 1min30 planche commando, et chaque centimètre d’écart t’ajoute 1s. Si le tonneau t’écrase, ça compte comme 100 cm d’écart. Tu as 3 essais et seul ton meilleur essai est retenu.",
         tonneau: { base: 90, unite: "secondes planche commando", uniteSingulier: "planche commando", ecart: 1, penalite: 1, ecrase: 100, essais: 3, vitesse: 1, inertie: 0.6, libelle: "" } },
+  11: { titre: "La pêche aux canards !",
+        texte: "Direction la fête foraine, mes petits lutins ! Sept canards flottent tranquillement sur le bassin et chacun cache un exercice : 2 faciles, 2 moyens, 2 difficiles et 1 extrême. Impossible de savoir lequel est lequel, c'est le hasard qui décide !\n\n" +
+               "Tu en pêches 3 et ils forment ton programme du jour, à faire dans l'ordre où tu les as pêchés. Alors, tu tentes ta chance ?",
+        canards: {
+          aPecher: 3,
+          niveaux: [
+            { nom: "Facile",    couleur: "#43b581", exos: ["20 jumping jacks", "10 pompes (sur les genoux autorisé)"] },
+            { nom: "Moyen",     couleur: "#f5a524", exos: ["30 squats", "45 secondes de planche"] },
+            { nom: "Difficile", couleur: "#e5484d", exos: ["40 fentes (20 par jambe)", "20 burpees"] },
+            { nom: "Extrême",   couleur: "#9b5de5", exos: ["30 burpees + 1 minute de planche"] }
+          ],
+          titre: "Ton programme",
+          consigne: "Enchaîne tes 3 exercices dans l'ordre, avec 1 minute de pause entre chacun."
+        } },
   13: { titre: "Défi de Tisma n°2",   texte: "Décris ici le deuxième défi de Tisma." },
   14: { titre: "Souplesse",          texte: "Bois régulièrement dans la journée et fais 5 minutes de mobilité des hanches et du dos." },
   15: { titre: "Les burpees",        texte: "Débutant : 5 burpees, sans saut ni pompe.\nIntermédiaire : 8 burpees complets." },

@@ -13,6 +13,7 @@
   var chronoEnCours = null; // arrête le chrono de la fenêtre ouverte (si on la ferme en plein jeu)
   var dinoEnCours = null; // arrête la partie de dino (si on ferme la fenêtre en pleine course)
   var tonneauEnCours = null; // arrête la partie de tonneau (si on ferme la fenêtre en pleine partie)
+  var canardsEnCours = null; // arrête l’animation de la pêche aux canards (si on ferme la fenêtre)
 
   document.getElementById("titre").textContent = CONFIG.titre;
   document.getElementById("sous-titre").textContent = CONFIG.sousTitre;
@@ -2082,6 +2083,7 @@
     var partie = null;
     var image = null;
     var dernierImage = 0;
+    var ciblePointerDown = null;
     var ecouteurs = false;
     var flocons = [];
     var i;
@@ -2548,7 +2550,19 @@
       image = requestAnimationFrame(boucle);
     }
 
-    bouton.addEventListener("click", demarrer);
+    zone.addEventListener("pointerdown", function (evenement) {
+      ciblePointerDown = evenement.target;
+    }, true);
+    bouton.addEventListener("click", function (evenement) {
+      if (evenement.detail > 0 && ciblePointerDown !== bouton) {
+        ciblePointerDown = null;
+        evenement.preventDefault();
+        evenement.stopPropagation();
+        return;
+      }
+      ciblePointerDown = null;
+      demarrer();
+    });
 
     // un appui long sur téléphone ouvre un menu (copier, enregistrer l’image…) et fige le jeu
     [canvas, boutonFrein].forEach(function (element) {
@@ -2595,6 +2609,651 @@
         partie = nouvellePartie(true);
         dessiner(performance.now(), 0);
         mettreAJour();
+      });
+      zone.appendChild(remise);
+    }
+  }
+
+  /* ---------- Mini-jeu de la pêche aux canards ----------
+     Comme à la fête foraine : des canards flottent sur le bassin, on en pêche quelques-uns et chacun
+     cache un exercice. Les exercices pêchés forment le programme à faire.
+     C’est un jeu de chance : tous les canards se ressemblent, rien ne permet de deviner ce qu’il y a
+     dessous. Réglé dans contenu.js (champ « canards » d’un jour) : aPecher, niveaux (nom, couleur,
+     exos, canards), vitesse, titre, consigne. L’état de la partie est gardé dans le navigateur (le
+     tirage reste le même si on ferme la fenêtre ou si on recharge la page). */
+  function afficherCanards(jour, contenu) {
+    var zone = document.getElementById("fiche-canards");
+    zone.textContent = "";
+    if (canardsEnCours) canardsEnCours();
+    canardsEnCours = null;
+    var config = contenu.canards;
+    zone.hidden = !config;
+    if (!config) return;
+
+    /* --- réglages (valeurs par défaut si le champ est absent ou invalide) --- */
+    var COULEURS_DEFAUT = ["#43b581", "#f5a524", "#e5484d", "#9b5de5", "#3b82f6", "#ec4899"];
+    var niveaux = (Array.isArray(config.niveaux) ? config.niveaux : []).map(function (niv, k) {
+      niv = niv || {};
+      var exos = Array.isArray(niv.exos)
+        ? niv.exos.map(function (e) { return String(e).trim(); }).filter(function (e) { return e !== ""; })
+        : [];
+      var nb = Math.round(Number(niv.canards));
+      if (niv.canards === undefined || niv.canards === null || !(nb >= 0)) nb = exos.length; // 1 exo = 1 canard
+      if (nb > 0 && !exos.length) exos = ["Exercice à définir"];
+      return {
+        nom: niv.nom ? String(niv.nom) : "Niveau " + (k + 1),
+        couleur: niv.couleur ? String(niv.couleur) : COULEURS_DEFAUT[k % COULEURS_DEFAUT.length],
+        exos: exos,
+        nb: Math.min(40, nb)
+      };
+    });
+    var total = niveaux.reduce(function (somme, niv) { return somme + niv.nb; }, 0);
+    total = Math.min(40, total);
+    if (!total) {
+      var vide = document.createElement("p");
+      vide.className = "dino-aide";
+      vide.textContent = "Aucun canard n’est prévu pour cette case.";
+      zone.appendChild(vide);
+      return;
+    }
+    var aPecher = Math.round(Number(config.aPecher));
+    if (!(aPecher >= 1)) aPecher = 3;
+    aPecher = Math.min(aPecher, total);
+    var vitesse = Number(config.vitesse);
+    if (!(vitesse > 0)) vitesse = 1;
+    vitesse = Math.min(3, Math.max(0.3, vitesse));
+    var titreProgramme = config.titre ? String(config.titre) : "Ton programme";
+    var consigne = config.consigne ? String(config.consigne) : "";
+    var cle = CLE_STOCKAGE + "-canards-" + jour;
+
+    /* --- le tirage : quel exercice se cache sous quel canard (fixé par une « graine » gardée en mémoire) --- */
+    function generateur(graine) { // petit générateur aléatoire reproductible
+      var a = graine >>> 0;
+      return function () {
+        a = (a + 0x6D2B79F5) >>> 0;
+        var t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function melanger(liste, alea) {
+      for (var k = liste.length - 1; k > 0; k--) {
+        var j = Math.floor(alea() * (k + 1));
+        var tmp = liste[k]; liste[k] = liste[j]; liste[j] = tmp;
+      }
+      return liste;
+    }
+
+    var sauvegarde = lireListe(cle).filter(function (n) { return Number.isInteger(n) && n >= 0; });
+    var graine = sauvegarde.length && sauvegarde[0] > 0 ? sauvegarde[0] : 1 + Math.floor(Math.random() * 2147483646);
+    var picks = [];
+    sauvegarde.slice(1).forEach(function (idx) {
+      if (idx < total && picks.indexOf(idx) < 0 && picks.length < aPecher) picks.push(idx);
+    });
+
+    var alea = generateur(graine);
+    var contenus = [];
+    niveaux.forEach(function (niv, k) {
+      var pool = melanger(niv.exos.slice(), alea);
+      for (var j = 0; j < niv.nb && contenus.length < total; j++) {
+        contenus.push({ niveau: k, exo: pool[j % pool.length] });
+      }
+    });
+    melanger(contenus, alea);
+    contenus.forEach(function (c) { c.chapeau = Math.floor(alea() * 3); });
+
+    function enregistrer() {
+      try { ecrireListe(cle, [graine].concat(picks)); } catch (e) { /* stockage indisponible */ }
+    }
+
+    /* --- constantes du jeu --- */
+    var L = 360, H = 316;
+    var WX = 14, WY = 94, WW = 332, WH = 176;          // le bassin
+    var CX = 180, CY = 190, RX = 128, RY = 48;          // la boucle suivie par les canards
+    var BARRE_Y = 66;                                    // la barre d’où descend la ligne
+    var Y_SOULEVE = 104;                                 // hauteur où le canard est soulevé
+    var RAYON_TOUCHE = 34;
+    var OMEGA = 0.38 * vitesse;                          // vitesse de rotation (rad/s)
+    var D_DESCENTE = 0.35, D_LEVER = 0.5, D_VOYAGE = 0.55;
+    var D_TOTAL = D_DESCENTE + D_LEVER + D_VOYAGE;
+
+    var style = getComputedStyle(document.documentElement);
+    function couleur(nom, defaut) {
+      return (style.getPropertyValue(nom) || "").trim() || defaut;
+    }
+    var C = {
+      nuit: couleur("--nuit", "#0b1d3a"),
+      glace: couleur("--glace-fond", "#1c3f6e"),
+      neige: couleur("--neige", "#eef4fa"),
+      rouge: couleur("--rouge", "#c8202f"),
+      or: couleur("--or", "#ffcc4d"),
+      argent: couleur("--argent", "#cfd9e3")
+    };
+
+    // texte clair ou foncé selon la couleur du fond (pour rester lisible)
+    function texteSur(fond) {
+      var m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(fond);
+      if (!m) return "#0b1d3a";
+      var h = m[1].length === 3 ? m[1].replace(/./g, "$&$&") : m[1];
+      var lum = (0.299 * parseInt(h.substr(0, 2), 16) + 0.587 * parseInt(h.substr(2, 2), 16) + 0.114 * parseInt(h.substr(4, 2), 16)) / 255;
+      return lum > 0.62 ? "#0b1d3a" : "#ffffff";
+    }
+
+    /* --- éléments de la fenêtre --- */
+    var aide = document.createElement("p");
+    aide.className = "dino-aide";
+    aide.textContent = "Touche un canard pour le pêcher : il cache un exercice. Tu en pêches " + aPecher +
+      " sur " + total + " et ils forment ton programme.";
+
+    var legende = document.createElement("ul");
+    legende.className = "peche-legende";
+    niveaux.forEach(function (niv) {
+      if (!niv.nb) return;
+      var item = document.createElement("li");
+      var pastille = document.createElement("span");
+      pastille.className = "peche-pastille";
+      pastille.style.background = niv.couleur;
+      pastille.setAttribute("aria-hidden", "true");
+      item.appendChild(pastille);
+      item.appendChild(document.createTextNode(niv.nb + " × " + niv.nom));
+      legende.appendChild(item);
+    });
+
+    var canvas = document.createElement("canvas");
+    canvas.className = "dino-canvas peche-canvas";
+    var ratio = Math.min(1.5, window.devicePixelRatio || 1); // 1,5 suffit pour ce jeu et allège le dessin sur téléphone
+    canvas.width = Math.round(L * ratio);
+    canvas.height = Math.round(H * ratio);
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", "Bassin aux canards : touche un canard pour le pêcher");
+    var ctx = canvas.getContext("2d");
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+
+    function creerCanvas(largeur, hauteur, dessin) {
+      var c = document.createElement("canvas");
+      c.width = Math.round(largeur * ratio);
+      c.height = Math.round(hauteur * ratio);
+      var g = c.getContext("2d");
+      g.setTransform(ratio, 0, 0, ratio, 0, 0);
+      dessin(g);
+      return c;
+    }
+
+    /* --- dessins préparés une seule fois --- */
+    var TUILE = 60; // largeur d’un motif de vagues
+    function creerVagues(decalage, alpha) {
+      return creerCanvas(WW + TUILE, WH, function (g) {
+        g.strokeStyle = "rgba(255, 255, 255, " + alpha + ")";
+        g.lineWidth = 2;
+        g.lineCap = "round";
+        for (var rang = 0; rang * 26 + 14 < WH; rang++) {
+          for (var col = -1; col * TUILE < WW + TUILE; col++) {
+            var x = col * TUILE + ((rang * 23 + decalage) % TUILE);
+            var y = rang * 26 + 14;
+            g.beginPath();
+            g.moveTo(x, y);
+            g.quadraticCurveTo(x + 7, y - 6, x + 14, y);
+            g.quadraticCurveTo(x + 21, y + 6, x + 28, y);
+            g.stroke();
+          }
+        }
+      });
+    }
+    var vaguesA = creerVagues(0, 0.22);      // vagues qui glissent
+    var vaguesFixes = creerVagues(31, 0.14); // vagues immobiles, dessinées dans le décor
+
+    function creerDecor() {
+      return creerCanvas(L, H, function (g) {
+        var fond = g.createLinearGradient(0, 0, 0, H);
+        fond.addColorStop(0, C.nuit);
+        fond.addColorStop(1, C.glace);
+        g.fillStyle = fond;
+        g.fillRect(0, 0, L, H);
+        var eau = g.createLinearGradient(0, WY, 0, WY + WH); // l’eau du bassin
+        eau.addColorStop(0, "#3d8fd1");
+        eau.addColorStop(1, "#1b5a96");
+        g.fillStyle = eau;
+        g.fillRect(WX, WY, WW, WH);
+        g.drawImage(vaguesFixes, 0, 0, WW * ratio, WH * ratio, WX, WY, WW, WH);
+        var k;
+        for (k = 0; k < 12; k++) { // les stores rayés
+          g.fillStyle = k % 2 ? "#f4f0e6" : "#d93a46";
+          g.fillRect(k * 30, 0, 30, 44);
+          g.beginPath();
+          g.arc(k * 30 + 15, 44, 15, 0, Math.PI);
+          g.fill();
+        }
+        g.fillStyle = "#fff5dc"; // la pancarte
+        g.strokeStyle = "#7a4a1f";
+        g.lineWidth = 2.5;
+        g.beginPath();
+        g.moveTo(52, 14); g.lineTo(308, 14); g.lineTo(308, 42); g.lineTo(52, 42); g.closePath();
+        g.fill();
+        g.stroke();
+        g.fillStyle = "#7a2230";
+        g.font = "italic 800 22px 'Barlow Condensed', 'Arial Narrow', sans-serif";
+        g.textAlign = "center";
+        g.textBaseline = "middle";
+        g.fillText("PÊCHE AUX CANARDS", L / 2, 29);
+        g.fillStyle = "#6b4a2b"; // la barre où est accrochée la ligne
+        g.fillRect(0, BARRE_Y - 3, L, 6);
+        var ampoules = ["#ffcc4d", "#ff6b6b", "#7ee2a8", "#7cc4ff"];
+        for (k = 0; k < 15; k++) {
+          g.fillStyle = ampoules[k % ampoules.length];
+          g.beginPath();
+          g.arc(12 + k * 24.5, BARRE_Y + 7, 3.2, 0, Math.PI * 2);
+          g.fill();
+        }
+      });
+    }
+    var decor = creerDecor();
+    if (document.fonts && document.fonts.ready) { // redessine la pancarte quand la police est chargée
+      document.fonts.ready.then(function () { decor = creerDecor(); });
+    }
+
+    var ZONES_AVANT = [[4, 84, 352, 10], [4, 94, 10, 176], [346, 94, 10, 176], [0, 270, L, H - 270]];
+    var avant = creerCanvas(L, H, function (g) { // bord du bassin et comptoir, par-dessus l’eau
+      g.fillStyle = "#8a5a2b";
+      g.fillRect(4, 84, 352, 10);
+      g.fillRect(4, 84, 10, 196);
+      g.fillRect(346, 84, 10, 196);
+      g.fillStyle = C.neige;
+      g.fillRect(4, 84, 352, 3);
+      var bois = g.createLinearGradient(0, 270, 0, H);
+      bois.addColorStop(0, "#a0682f");
+      bois.addColorStop(1, "#6b4423");
+      g.fillStyle = bois;
+      g.fillRect(0, 270, L, H - 270);
+      g.fillStyle = "#4f3620";
+      g.fillRect(0, 270, L, 3);
+      g.fillStyle = "rgba(0, 0, 0, 0.18)";
+      for (var k = 1; k < 4; k++) g.fillRect(0, 270 + k * 11, L, 1.5);
+    });
+
+    var spritesCanard = [0, 1, 2].map(function (variante) {
+      return creerCanvas(44, 48, function (g) {
+        g.fillStyle = "#ffd23f";
+        g.strokeStyle = "#d89c00";
+        g.lineWidth = 1.5;
+        g.beginPath(); g.moveTo(3, 24); g.lineTo(10, 28); g.lineTo(8, 33); g.closePath(); g.fill(); g.stroke(); // queue
+        g.beginPath(); g.ellipse(20, 35, 17, 11, 0, 0, Math.PI * 2); g.fill(); g.stroke();                        // corps
+        g.beginPath(); g.arc(29, 21, 10, 0, Math.PI * 2); g.fill(); g.stroke();                                   // tête
+        g.fillStyle = "#f08a24";                                                                                  // bec
+        g.beginPath(); g.moveTo(37, 20); g.lineTo(44, 23); g.lineTo(37, 26); g.closePath(); g.fill();
+        g.fillStyle = "#1c2230";                                                                                  // œil
+        g.beginPath(); g.arc(31, 19, 1.7, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = "#d89c00";                                                                                // aile
+        g.lineWidth = 2;
+        g.beginPath(); g.arc(18, 35, 8, Math.PI * 1.1, Math.PI * 1.95); g.stroke();
+        if (variante === 1) { // bonnet de Noël
+          g.fillStyle = C.rouge;
+          g.beginPath(); g.moveTo(21, 15); g.lineTo(37, 15); g.lineTo(34, 3); g.closePath(); g.fill();
+          g.fillStyle = C.neige;
+          g.fillRect(20, 13, 18, 4);
+          g.beginPath(); g.arc(34, 3, 3, 0, Math.PI * 2); g.fill();
+        } else if (variante === 2) { // écharpe
+          g.fillStyle = "#3fae7a";
+          g.fillRect(21, 27, 15, 5);
+          g.fillRect(21, 30, 5, 9);
+        }
+      });
+    });
+
+    /* --- les canards --- */
+    var nbCanards = contenus.length;
+    var positionsDepart = melanger(contenus.map(function (c, i) { return i; }), Math.random); // l’ordre visible change à chaque ouverture
+    var canards = contenus.map(function (c, i) {
+      return {
+        id: i, niveau: c.niveau, exo: c.exo, chapeau: c.chapeau,
+        a0: ((positionsDepart[i] + (Math.random() - 0.5) * 0.4) / nbCanards) * Math.PI * 2,
+        dr: (Math.random() - 0.5) * 24,
+        ph: Math.random() * Math.PI * 2,
+        x: 0, y: 0, dir: 1, rot: 0,
+        pris: picks.indexOf(i) >= 0
+      };
+    });
+    var libres = [];
+    function recalculerLibres() {
+      libres = canards.filter(function (c) { return !c.pris; });
+    }
+    recalculerLibres();
+
+    function positionner(c, t) {
+      var a = c.a0 + OMEGA * t;
+      var sin = Math.sin(a);
+      c.x = CX + (RX + c.dr) * Math.cos(a);
+      c.y = CY + (RY + c.dr * 0.45) * sin + Math.sin(t * 2 + c.ph) * 2;
+      c.dir = sin < 0 ? 1 : -1;   // en haut du bassin ils vont vers la droite, en bas vers la gauche
+      c.rot = Math.sin(t * 1.6 + c.ph) * 0.06;
+    }
+
+    function parProfondeur(a, b) { return a.y - b.y; }
+
+    /* --- les emplacements du panier --- */
+    var pas = Math.min(64, 250 / aPecher);
+    var rayonEmplacement = Math.min(17, pas * 0.42);
+    var emplacements = [];
+    var k;
+    for (k = 0; k < aPecher; k++) {
+      emplacements.push({ x: L / 2 + (k - (aPecher - 1) / 2) * pas, y: 294, canard: k < picks.length ? picks[k] : -1 });
+    }
+
+    /* --- la liste « ton programme » (sous le jeu) --- */
+    var titre = document.createElement("h3");
+    titre.className = "peche-titre";
+    titre.textContent = titreProgramme;
+
+    var liste = document.createElement("ol");
+    liste.className = "peche-liste";
+    var tickets = [];
+    function remplirTicket(rang, idx, nouveau) {
+      var li = tickets[rang];
+      var c = contenus[idx];
+      var niv = niveaux[c.niveau];
+      li.textContent = "";
+      li.className = "peche-ticket" + (nouveau ? " peche-ticket--nouveau" : "");
+      li.style.setProperty("--couleur", niv.couleur);
+      var badge = document.createElement("span");
+      badge.className = "peche-badge";
+      badge.style.color = texteSur(niv.couleur);
+      badge.textContent = niv.nom;
+      var texte = document.createElement("span");
+      texte.className = "peche-ticket-texte";
+      texte.textContent = c.exo;
+      li.appendChild(badge);
+      li.appendChild(texte);
+    }
+    function ticketVide(rang) {
+      var li = tickets[rang];
+      li.textContent = "Canard n°" + (rang + 1) + " : à pêcher…";
+      li.className = "peche-ticket peche-ticket--vide";
+      li.style.removeProperty("--couleur");
+    }
+    for (k = 0; k < aPecher; k++) {
+      var li = document.createElement("li");
+      tickets.push(li);
+      liste.appendChild(li);
+      if (k < picks.length) remplirTicket(k, picks[k], false); else ticketVide(k);
+    }
+
+    var annonce = document.createElement("p");
+    annonce.className = "de-annonce";
+    annonce.setAttribute("role", "status");
+
+    var montant = document.createElement("p");
+    montant.className = "piece-enjeu piece-enjeu--final";
+
+    var texteConsigne = document.createElement("p");
+    texteConsigne.className = "de-annonce";
+    texteConsigne.textContent = consigne;
+
+    var boutonHasard = document.createElement("button");
+    boutonHasard.type = "button";
+    boutonHasard.className = "de-bouton";
+    boutonHasard.textContent = "Pêcher un canard au hasard";
+
+    /* --- état de la partie --- */
+    var anim = null;       // pêche en cours : { canard, rang, debut, x0, y0 }
+    var bulle = null;      // texte qui apparaît sur le panier : { texte, couleur, x, y, debut }
+    var ondes = [];        // ronds dans l’eau quand on touche à côté
+    var termine = picks.length >= aPecher;
+    var debut = performance.now();
+    var image = null;
+
+    function mettreAJourInterface() {
+      var fini = picks.length >= aPecher && !anim;
+      boutonHasard.hidden = picks.length >= aPecher;
+      boutonHasard.disabled = !!anim;
+      montant.hidden = !fini;
+      montant.textContent = "Ton programme est prêt !";
+      texteConsigne.hidden = !fini || !consigne;
+      aide.hidden = picks.length >= aPecher;
+      termine = fini;
+    }
+    mettreAJourInterface();
+
+    function ease(u) { return u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; }
+    function lerp(a, b, u) { return a + (b - a) * u; }
+
+    function pecher(canard) {
+      if (anim || picks.length >= aPecher || canard.pris) return;
+      var maintenant = performance.now();
+      canard.pris = true;
+      picks.push(canard.id);
+      enregistrer(); // enregistré tout de suite : fermer la fenêtre ou recharger ne permet pas de recommencer
+      var rang = picks.length - 1;
+      emplacements[rang].canard = -1;
+      anim = { canard: canard, rang: rang, debut: maintenant, x0: canard.x, y0: canard.y };
+      recalculerLibres();
+      annonce.textContent = "Pêche en cours…";
+      mettreAJourInterface();
+    }
+
+    function finirPeche(maintenant) {
+      var a = anim;
+      anim = null;
+      var c = a.canard;
+      var niv = niveaux[c.niveau];
+      emplacements[a.rang].canard = c.id;
+      remplirTicket(a.rang, c.id, true);
+      var em = emplacements[a.rang];
+      var texteBulle = niv.nom.toUpperCase() + " !";
+      ctx.font = POLICE;
+      var demi = ctx.measureText(texteBulle).width / 2 + 8; // le texte reste entièrement dans le cadre
+      bulle = { texte: texteBulle, couleur: niv.couleur, x: Math.min(L - demi, Math.max(demi, em.x)), y: em.y - 26, debut: maintenant };
+      annonce.textContent = "Canard n°" + (a.rang + 1) + " pêché : " + niv.nom + ", " + c.exo + ".";
+      mettreAJourInterface();
+    }
+
+    /* --- dessin --- */
+    var POLICE = "italic 800 26px 'Barlow Condensed', 'Arial Narrow', sans-serif";
+
+    function dessinerCanard(c, x, y, dir, rot, echelle) {
+      ctx.save();
+      ctx.translate(x, y);
+      if (rot) ctx.rotate(rot);
+      ctx.scale(dir * echelle, echelle);
+      ctx.drawImage(spritesCanard[c.chapeau], -22, -40, 44, 48);
+      ctx.restore();
+    }
+
+    function dessiner(t, maintenant) {
+      var i, c, u;
+      ctx.drawImage(decor, 0, 0, L, H);
+
+      // vagues qui glissent (les autres sont déjà dans le décor)
+      ctx.drawImage(vaguesA, Math.floor(((t * 12) % TUILE) * ratio), 0, Math.round(WW * ratio), Math.round(WH * ratio), WX, WY, WW, WH);
+
+      for (i = ondes.length - 1; i >= 0; i--) { // ronds dans l’eau
+        u = (maintenant - ondes[i].debut) / 700;
+        if (u >= 1) { ondes.splice(i, 1); continue; }
+        ctx.strokeStyle = "rgba(255, 255, 255, " + (0.7 * (1 - u)) + ")";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(ondes[i].x, ondes[i].y, 6 + u * 22, 3 + u * 11, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      for (i = 0; i < libres.length; i++) positionner(libres[i], t);
+      libres.sort(parProfondeur);
+      for (i = 0; i < libres.length; i++) {
+        c = libres[i];
+        ctx.fillStyle = "rgba(0, 30, 60, 0.22)";
+        ctx.beginPath();
+        ctx.ellipse(c.x, c.y + 6, 17, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        dessinerCanard(c, c.x, c.y, c.dir, c.rot, 1);
+      }
+
+      for (i = 0; i < ZONES_AVANT.length; i++) { // bord du bassin et comptoir (seulement ces zones)
+        var z = ZONES_AVANT[i];
+        ctx.drawImage(avant, z[0] * ratio, z[1] * ratio, z[2] * ratio, z[3] * ratio, z[0], z[1], z[2], z[3]);
+      }
+
+      // le canard en train d’être pêché (devant le bord du bassin)
+      if (anim) {
+        var ecoule = (maintenant - anim.debut) / 1000;
+        var x, y, echelle = 1, rot = 0, alphaLigne = 1, bout;
+        var em = emplacements[anim.rang];
+        if (ecoule < D_DESCENTE) {                      // la ligne descend jusqu’au canard
+          u = ease(ecoule / D_DESCENTE);
+          x = anim.x0; y = anim.y0;
+          bout = lerp(BARRE_Y, y - 36, u);
+        } else if (ecoule < D_DESCENTE + D_LEVER) {     // le canard est soulevé hors de l’eau
+          u = ease((ecoule - D_DESCENTE) / D_LEVER);
+          x = anim.x0 + Math.sin(u * Math.PI * 2) * 3;
+          y = lerp(anim.y0, Y_SOULEVE, u);
+          rot = Math.sin(ecoule * 14) * 0.1 * (1 - u * 0.4);
+          bout = y - 36;
+        } else {                                        // il part dans le panier
+          u = ease(Math.min(1, (ecoule - D_DESCENTE - D_LEVER) / D_VOYAGE));
+          x = lerp(anim.x0, em.x, u);
+          y = lerp(Y_SOULEVE, em.y + 8, u);
+          echelle = lerp(1, 0.55, u);
+          alphaLigne = 1 - u;
+          rot = Math.sin(u * Math.PI) * 0.25;
+          bout = y - 36 * echelle;
+        }
+        if (alphaLigne > 0.02) {
+          ctx.globalAlpha = alphaLigne;
+          ctx.strokeStyle = "#e9dcb3";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(anim.x0, BARRE_Y);
+          ctx.lineTo(x, bout);
+          ctx.stroke();
+          ctx.strokeStyle = "#c9c9d2"; // l’hameçon
+          ctx.beginPath();
+          ctx.arc(x, bout + 4, 4.5, Math.PI * 1.25, Math.PI * 2.4);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+        dessinerCanard(anim.canard, x, y, anim.canard.dir, rot, echelle);
+      }
+
+      // les emplacements du panier
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      for (i = 0; i < emplacements.length; i++) {
+        var e = emplacements[i];
+        if (e.canard >= 0) {
+          var ca = canards[e.canard];
+          ctx.fillStyle = niveaux[ca.niveau].couleur;
+          ctx.beginPath();
+          ctx.arc(e.x, e.y, rayonEmplacement, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#fff5dc";
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+          var taille = rayonEmplacement * 1.7;
+          ctx.drawImage(spritesCanard[ca.chapeau], e.x - taille / 2, e.y - taille * 0.62, taille, taille * 1.09);
+        } else {
+          ctx.strokeStyle = "rgba(255, 245, 220, 0.8)";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.arc(e.x, e.y, rayonEmplacement, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = "rgba(255, 245, 220, 0.85)";
+          ctx.font = "800 15px 'Barlow Condensed', 'Arial Narrow', sans-serif";
+          ctx.fillText(String(i + 1), e.x, e.y + 1);
+        }
+      }
+
+      if (bulle) { // le nom du niveau s’affiche et s’envole
+        u = (maintenant - bulle.debut) / 1100;
+        if (u >= 1) {
+          bulle = null;
+        } else {
+          ctx.globalAlpha = Math.min(1, 2.2 * (1 - u));
+          ctx.font = POLICE;
+          ctx.lineWidth = 5;
+          ctx.strokeStyle = "rgba(11, 29, 58, 0.9)";
+          ctx.strokeText(bulle.texte, bulle.x, bulle.y - u * 34);
+          ctx.fillStyle = bulle.couleur;
+          ctx.fillText(bulle.texte, bulle.x, bulle.y - u * 34);
+          ctx.globalAlpha = 1;
+        }
+      }
+    }
+
+    var derniereImage = 0;
+    function boucle() {
+      var maintenant = performance.now();
+      image = requestAnimationFrame(boucle);
+      if (maintenant - derniereImage < 30) return; // 30 images par seconde suffisent : les canards avancent doucement
+      derniereImage = maintenant;
+      if (anim && maintenant - anim.debut >= D_TOTAL * 1000) finirPeche(maintenant);
+      dessiner((maintenant - debut) / 1000, maintenant);
+    }
+
+    function arreter() {
+      if (image) cancelAnimationFrame(image);
+      image = null;
+    }
+
+    /* --- commandes : un « click » (pas un simple contact) pour ne rien pêcher en faisant défiler la fenêtre --- */
+    canvas.addEventListener("click", function (evenement) {
+      if (anim || picks.length >= aPecher) return;
+      var cadre = canvas.getBoundingClientRect();
+      var x = (evenement.clientX - cadre.left) * (L / cadre.width);
+      var y = (evenement.clientY - cadre.top) * (H / cadre.height);
+      var t = (performance.now() - debut) / 1000;
+      var meilleur = null, dMin = RAYON_TOUCHE * RAYON_TOUCHE;
+      for (var j = 0; j < libres.length; j++) {
+        positionner(libres[j], t);
+        var dx = x - libres[j].x, dy = y - (libres[j].y - 14);
+        var d = dx * dx + dy * dy;
+        if (d < dMin) { dMin = d; meilleur = libres[j]; }
+      }
+      if (meilleur) {
+        pecher(meilleur);
+      } else if (x > WX && x < WX + WW && y > WY && y < WY + WH) {
+        if (ondes.length < 4) ondes.push({ x: x, y: y, debut: performance.now() }); // plouf, rien dessous
+      }
+    });
+
+    canvas.addEventListener("contextmenu", function (evenement) { evenement.preventDefault(); });
+
+    boutonHasard.addEventListener("click", function () {
+      if (anim || !libres.length) return;
+      var t = (performance.now() - debut) / 1000;
+      var choix = libres[Math.floor(Math.random() * libres.length)];
+      positionner(choix, t);
+      pecher(choix);
+    });
+
+    zone.appendChild(aide);
+    zone.appendChild(canvas);
+    zone.appendChild(legende);
+    zone.appendChild(boutonHasard);
+    zone.appendChild(annonce);
+    zone.appendChild(montant);
+    zone.appendChild(titre);
+    zone.appendChild(liste);
+    zone.appendChild(texteConsigne);
+
+    canardsEnCours = arreter; // la fenêtre se ferme : on arrête l’animation (la partie, elle, est déjà enregistrée)
+    dessiner(0, performance.now());
+    image = requestAnimationFrame(boucle);
+
+    if (modeTest) {
+      window.__peche = { // sert aux tests automatiques
+        canards: canards, contenus: contenus, niveaux: niveaux,
+        picks: function () { return picks.slice(); },
+        position: function (i) { positionner(canards[i], (performance.now() - debut) / 1000); return { x: canards[i].x, y: canards[i].y }; }
+      };
+      var remise = document.createElement("button");
+      remise.type = "button";
+      remise.className = "de-reset";
+      remise.textContent = "Remettre la pêche à zéro (mode test)";
+      remise.addEventListener("click", function () {
+        arreter();
+        try { localStorage.removeItem(cle); } catch (e) { /* stockage indisponible */ }
+        afficherCanards(jour, contenu);
       });
       zone.appendChild(remise);
     }
@@ -2802,6 +3461,7 @@
     afficherJustePrix(jour, contenu);
     afficherDino(jour, contenu);
     afficherTonneau(jour, contenu);
+    afficherCanards(jour, contenu);
     afficherVideos(contenu);
 
     document.documentElement.classList.add("fiche-ouverte"); // met le décor en pause (voir style.css)
@@ -2844,6 +3504,7 @@
     if (gobeletsEnCours) gobeletsEnCours(); // et couper les animations des gobelets
     if (dinoEnCours) dinoEnCours(); // et terminer la partie de dino (le score est gardé)
     if (tonneauEnCours) tonneauEnCours(); // et terminer la partie de tonneau (le score est gardé)
+    if (canardsEnCours) canardsEnCours(); // et arrêter l’animation de la pêche aux canards
     document.getElementById("fiche-videos").textContent = ""; // arrête une vidéo en cours
     afficher();
     // le tableau est redessiné : on rend le focus à la case qu’on vient de fermer
@@ -2858,6 +3519,7 @@
     if (chronoEnCours) chronoEnCours();
     if (dinoEnCours) dinoEnCours();
     if (tonneauEnCours) tonneauEnCours();
+    if (canardsEnCours) canardsEnCours();
   });
 
   document.getElementById("fiche-fermer").addEventListener("click", fermerFiche);
