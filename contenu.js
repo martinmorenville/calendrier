@@ -344,13 +344,13 @@ const JOURS = {
         canards: {
           aPecher: 3,
           niveaux: [
-            { nom: "Facile",    couleur: "#43b581", exos: ["20 jumping jacks", "10 pompes (sur les genoux autorisé)"] },
-            { nom: "Moyen",     couleur: "#f5a524", exos: ["30 squats", "45 secondes de planche"] },
-            { nom: "Difficile", couleur: "#e5484d", exos: ["40 fentes (20 par jambe)", "20 burpees"] },
-            { nom: "Extrême",   couleur: "#9b5de5", exos: ["30 burpees + 1 minute de planche"] }
+            { nom: "Facile",    couleur: "#43b581", exos: ["20 fentes alternées", "25 jumping jack (sur les genoux autorisé)"] },
+            { nom: "Moyen",     couleur: "#f5a524", exos: ["15 pompes archer", "50 squats"] },
+            { nom: "Difficile", couleur: "#e5484d", exos: ["50 russian twist ", "Hollow Hold 1minute "] },
+            { nom: "Extrême",   couleur: "#9b5de5", exos: ["5 pistols squats"] }
           ],
           titre: "Ton programme",
-          consigne: "Enchaîne tes 3 exercices dans l'ordre, avec 1 minute de pause entre chacun."
+          consigne: "Enchaîne tes 3 exercices dans l'ordre, avec 30 secondes de pause entre chacun."
         } },
   13: { titre: "Défi de Tisma n°2",   texte: "Décris ici le deuxième défi de Tisma." },
   14: { titre: "Souplesse",          texte: "Bois régulièrement dans la journée et fais 5 minutes de mobilité des hanches et du dos." },
