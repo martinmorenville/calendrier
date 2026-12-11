@@ -349,8 +349,8 @@ const JOURS = {
             { nom: "Difficile", couleur: "#e5484d", exos: ["50 russian twist ", "Hollow Hold 1minute "] },
             { nom: "Extrême",   couleur: "#9b5de5", exos: ["5 pistols squats"] }
           ],
-          titre: "Ton programme",
-          consigne: "Enchaîne tes 3 exercices dans l'ordre, avec 30 secondes de pause entre chacun."
+          titre: "Défi du 400m",
+          consigne: "Pas de bla bla, pas de chi chi, 400m en moins d'une minute pour valider"
         } },
   13: { titre: "Défi de Tisma n°2",   texte: "Décris ici le deuxième défi de Tisma." },
   14: { titre: "Souplesse",          texte: "Bois régulièrement dans la journée et fais 5 minutes de mobilité des hanches et du dos." },
