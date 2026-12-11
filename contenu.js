@@ -55,15 +55,15 @@ const CONFIG = {
    ========================================================= */
 
 const PARTICIPANTS = [
-  { nom: "Matthys", points: 85, image: "images/participant1.png" },
+  { nom: "Matthys", points: 95, image: "images/participant1.png" },
   { nom: "Lilian", points: 100,  image: "images/participant2.png" },
-  { nom: "Naël", points: 100,  image: "images/participant3.png" },
-  { nom: "Mathias", points: 98,  image: "images/participant4.png" },
+  { nom: "Naël", points: 110,  image: "images/participant3.png" },
+  { nom: "Mathias", points: 108,  image: "images/participant4.png" },
   { nom: "Ny-Harena", points: 65,  image: "images/participant5.png" },
   { nom: "Edgar", points: 75,  image: "images/participant7.png" },
   { nom: "Mattéo", points: 35,  image: "images/participant8.png" },
-  { nom: "Martin", points: 100,  image: "images/participant6.png" },
-  { nom: "Zakari", points: 83,  image: "images/participant9.png" }
+  { nom: "Martin", points: 110,  image: "images/participant6.png" },
+  { nom: "Zakari", points: 93,  image: "images/participant9.png" }
 ];
 
 /* =========================================================
@@ -344,7 +344,7 @@ const JOURS = {
         canards: {
           aPecher: 3,
           niveaux: [
-            { nom: "Facile",    couleur: "#43b581", exos: ["20 fentes alternées", "25 jumping jack (sur les genoux autorisé)"] },
+            { nom: "Facile",    couleur: "#43b581", exos: ["20 fentes alternées", "25 jumping jack"] },
             { nom: "Moyen",     couleur: "#f5a524", exos: ["15 pompes archer", "50 squats"] },
             { nom: "Difficile", couleur: "#e5484d", exos: ["50 russian twist ", "Hollow Hold 1minute "] },
             { nom: "Extrême",   couleur: "#9b5de5", exos: ["5 pistols squats"] }
