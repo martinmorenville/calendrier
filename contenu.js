@@ -356,7 +356,7 @@ const JOURS = {
     titre: "Défi du 400m",
     texte: "Pas de bla bla, pas de chi chi, 400m en moins d'une minute"
   },
-  13: { titre: "A l'eau les sportifs",   texte: "Cette semaine défis de natation avec 3 difficulté \n\n - 500m, 750m (+3points) et 1000m (+2points) \n\n Et pour les gens sans piscine fixe de la course à pied avec comme difficulté\n\n - 40min, 37min (+3points), 34min(+2points)  " },
+  13: { titre: "A l'eau les sportifs",   texte: "Cette semaine défis de natation avec 3 difficulté \n\n - 500m, 750m (+3points) et 1000m (+2points) \n\n Et pour les gens sans piscine fixe, de la course à pied avec comme difficulté\n\n - 40min, 37min (+3points), 34min(+2points)  " },
   14: { titre: "Souplesse",          texte: "Bois régulièrement dans la journée et fais 5 minutes de mobilité des hanches et du dos." },
   15: { titre: "Les burpees",        texte: "Débutant : 5 burpees, sans saut ni pompe.\nIntermédiaire : 8 burpees complets." },
   16: { titre: "Sortie footing",     texte: "Débutant : 5 fois (1 minute de course, 2 minutes de marche).\nIntermédiaire : 20 minutes de footing à un rythme où tu peux encore parler." },
