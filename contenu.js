@@ -56,7 +56,7 @@ const CONFIG = {
 
 const PARTICIPANTS = [
   { nom: "Matthys", points: 90, image: "images/participant1.png" },
-  { nom: "Lilian", points: 100,  image: "images/participant2.png" },
+  { nom: "Lilian", points: 105,  image: "images/participant2.png" },
   { nom: "Naël", points: 105,  image: "images/participant3.png" },
   { nom: "Mathias", points: 103,  image: "images/participant4.png" },
   { nom: "Ny-Harena", points: 65,  image: "images/participant5.png" },
@@ -338,7 +338,7 @@ const JOURS = {
         texte: "Suite à certaines plaintes, on va revenir sur plus simple (et sans bug) pour aujourd'hui ! Un tonneau est en chute libre au-dessus de la tête de notre bonhomme de neige. Votre but : l’arrêter le plus près possible de la ligne rouge, sans te faire écraser ! (Toute ressemblance avec des mini-jeux existants ne saurait être que fortuite.)\n\n" +
                "Tu pars avec 1min30 planche commando, et chaque centimètre d’écart t’ajoute 1s. Si le tonneau t’écrase, ça compte comme 100 cm d’écart. Tu as 3 essais et seul ton meilleur essai est retenu.",
         tonneau: { base: 90, unite: "secondes planche commando", uniteSingulier: "planche commando", ecart: 1, penalite: 1, ecrase: 100, essais: 3, vitesse: 1, inertie: 0.6, libelle: "" } },
-  11: { titre: "La pêche aux canards !",
+  11: { titre: "La pêche aux canards ! (10 points)",
         texte: "Direction la fête foraine, mes petits sportifs ! Sept canards flottent tranquillement sur le bassin et chacun cache un exercice : 2 faciles, 2 moyens, 2 difficiles et 1 extrême. Impossible de savoir lequel est lequel, c'est le hasard qui décide !\n\n" +
                "Tu en pêches 3 et ils forment ton programme du jour, à faire dans l'ordre où tu les as pêchés. Alors, tu tentes ta chance ?",
         canards: {
@@ -353,10 +353,10 @@ const JOURS = {
           consigne: "Enchaîne tes 3 exercices dans l'ordre, avec 30 secondes de pause entre chacun"
         } },
   12: { 
-    titre: "Défi du 400m",
+    titre: "Défi du 400m (5 points)",
     texte: "Pas de bla bla, pas de chi chi, 400m en moins d'une minute"
   },
-  13: { titre: "A l'eau les sportifs",   texte: "Cette semaine défis de natation avec 3 difficulté \n\n - 500m, 750m (+3points) et 1000m (+2points) \n\n Et pour les gens sans piscine fixe, de la course à pied avec comme difficulté\n\n - 40min, 37min (+3points), 34min(+2points)  " },
+  13: { titre: "A l'eau les sportifs",   texte: "Cette semaine défis de natation avec 3 difficulté \n\n - 500m = 15 points\n750m = 18 points\n1000m = 20 points \n\n Et pour les gens sans piscine fixe, 5km de course à pied avec comme difficulté\n\n - 40min = 15 points\n37min = 18 points\n34min = 20 points" },
   14: { titre: "Souplesse",          texte: "Bois régulièrement dans la journée et fais 5 minutes de mobilité des hanches et du dos." },
   15: { titre: "Les burpees",        texte: "Débutant : 5 burpees, sans saut ni pompe.\nIntermédiaire : 8 burpees complets." },
   16: { titre: "Sortie footing",     texte: "Débutant : 5 fois (1 minute de course, 2 minutes de marche).\nIntermédiaire : 20 minutes de footing à un rythme où tu peux encore parler." },
