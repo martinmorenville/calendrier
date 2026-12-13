@@ -3370,6 +3370,7 @@
     aide.className = "dino-aide";
     aide.textContent = "Devine le mot de " + n + " lettres. Vert : lettre bien placée. Jaune : lettre présente mais mal placée." +
       (modeTusmo ? " La première lettre est donnée." : "") +
+      (base > 0 ? " Tu pars avec " + quantite(base) + "." : "") +
       " Essais illimités, mais chaque essai raté ajoute " + quantite(penalite) + ".";
 
     var compteur = document.createElement("p");
@@ -3537,7 +3538,7 @@
       var rates = nbRates();
       compteur.hidden = trouve;
       compteur.textContent = rates === 0
-        ? "Aucun essai raté pour l’instant."
+        ? "Aucun essai raté pour l’instant" + (base > 0 ? " : " + quantite(base) + " à faire." : ".")
         : pluriel(rates, "essai") + " raté" + (rates > 1 ? "s" : "") + " : " + quantite(base + rates * penalite) + " à faire pour l’instant.";
     }
 
