@@ -239,6 +239,38 @@ const PARTICIPANTS = [
               · vitesse  : (facultatif) la vitesse des canards, de 0.3 (très lent) à 3. 1 par défaut.
               Le tirage est gardé dans le navigateur : fermer la fenêtre ou recharger la page ne permet
               pas de repêcher. Le nombre total de canards est limité à 40.
+   - tusmo  : (facultatif) le mot mystère, façon Tusmo / Wordle : il faut deviner un mot. Après chaque
+              essai, les lettres bien placées passent en vert, celles qui sont dans le mot mais mal
+              placées en jaune. Les essais sont illimités, mais chaque essai raté ajoute une pénalité.
+              Quand le mot est trouvé, une petite fiche (description + image) s’affiche. Exemple :
+                tusmo: {
+                  mot: "Traîneau",
+                  penalite: 15,
+                  description: "Le traîneau est un véhicule qui glisse sur la neige…",
+                  image: "images/traineau.jpg"
+                }
+              ici : chaque essai raté ajoute 15 secondes de russian twist.
+              · mot            : le mot à trouver. Accents, majuscules, tirets et espaces sont gérés
+                                 (« Traîneau » devient TRAINEAU : le joueur tape T R A I N E A U sans
+                                 accent). Évite « œ » et « æ » : ils comptent pour 2 lettres (OE, AE).
+              · mode           : « tusmo » (par défaut) : la première lettre est donnée, et les lettres
+                                 déjà trouvées en vert sont rappelées dans l’essai suivant.
+                                 « wordle » : aucune aide, on part de zéro.
+              · penalite       : ce que coûte chaque essai raté (15 par défaut)
+              · base           : ce qu’on doit faire quoi qu’il arrive (0 par défaut)
+              · unite          : l’exercice et son unité, « secondes de russian twist » par défaut.
+                                 Pour changer d’exercice : unite: "pompes", uniteSingulier: "pompe"
+              · uniteSingulier : (facultatif) la même unité pour 1, ex. « seconde de russian twist »
+              · description    : (facultatif) le texte affiché quand le mot est trouvé
+              · image          : (facultatif) le chemin d’une image, ex. "images/traineau.jpg". Dépose
+                                 le fichier dans le dossier images/. Tant qu’il n’existe pas, l’image
+                                 est simplement cachée.
+              · dictionnaire   : (facultatif) une liste de mots acceptés, ex. ["traineau", "sapin"…].
+                                 Si elle est donnée, un essai qui n’est pas dedans est refusé sans
+                                 pénalité. Sans liste, toute suite de lettres de la bonne longueur est
+                                 acceptée (et compte comme un essai raté si ce n’est pas le mot).
+              La partie est gardée dans le navigateur : fermer la fenêtre ou recharger la page ne permet
+              pas de repartir de zéro.
    - videos : (facultatif) les vidéos YouTube des participants, affichées sous le texte
               quand la case est ouverte. Exemple :
                 videos: [
@@ -357,7 +389,19 @@ const JOURS = {
     texte: "Pas de bla bla, pas de chi chi, 400m en moins d'une minute"
   },
   13: { titre: "A l'eau les sportifs",   texte: "Cette semaine défi de natation \n\n500m = 15 points\n750m = 18 points\n1000m = 20 points \n\n Et pour les gens sans piscine fixe, 5km de course à pied \n\n40min = 15 points\n37min = 18 points\n34min = 20 points" },
-  14: { titre: "Souplesse",          texte: "Bois régulièrement dans la journée et fais 5 minutes de mobilité des hanches et du dos." },
+  14: { titre: "Le mot mystère !",
+        texte: "Bienvenue dans le Tusmo du calendrier, mes petits sportifs ! Un mot mystère se cache derrière les cases : à toi de le deviner. Chaque lettre bien placée passe en vert, et chaque lettre présente dans le mot mais mal placée passe en jaune. La première lettre t'est offerte (on est gentil).\n\n" +
+               "Tu as autant d'essais que tu veux, mais chaque essai raté t'ajoute 15 secondes de russian twist ! Alors réfléchis bien avant de valider...\n\n" +
+               "Russian twist : assis au sol, jambes pliées et talons légèrement décollés, buste incliné en arrière et dos droit. Fais pivoter ton buste d'un côté à l'autre en touchant le sol de chaque côté (avec un poids si tu veux corser l'affaire).",
+        tusmo: {
+          mot: "Aquaponey",
+          mode: "tusmo",
+          penalite: 15,
+          unite: "secondes de russian twist",
+          uniteSingulier: "seconde de russian twist",
+          description: "des petits poney dans l'eau",
+          image: "images/aquaponey.png"
+        } },
   15: { titre: "Les burpees",        texte: "Débutant : 5 burpees, sans saut ni pompe.\nIntermédiaire : 8 burpees complets." },
   16: { titre: "Sortie footing",     texte: "Débutant : 5 fois (1 minute de course, 2 minutes de marche).\nIntermédiaire : 20 minutes de footing à un rythme où tu peux encore parler." },
   17: { titre: "L’équilibre",        texte: "Débutant : 20 secondes sur une jambe, un appui proche.\nIntermédiaire : 30 secondes sur chaque jambe, yeux fermés." },

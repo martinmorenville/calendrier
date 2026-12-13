@@ -14,6 +14,7 @@
   var dinoEnCours = null; // arrête la partie de dino (si on ferme la fenêtre en pleine course)
   var tonneauEnCours = null; // arrête la partie de tonneau (si on ferme la fenêtre en pleine partie)
   var canardsEnCours = null; // arrête l’animation de la pêche aux canards (si on ferme la fenêtre)
+  var tusmoEnCours = null; // retire l’écoute du clavier du mot mystère (si on ferme la fenêtre)
 
   document.getElementById("titre").textContent = CONFIG.titre;
   document.getElementById("sous-titre").textContent = CONFIG.sousTitre;
@@ -3259,6 +3260,450 @@
     }
   }
 
+  /* ---------- Mini-jeu du mot mystère (Tusmo / Wordle) ----------
+     Il faut deviner un mot : après chaque essai, les lettres bien placées passent en vert, celles qui
+     sont dans le mot mais mal placées en jaune. Les essais sont illimités, mais chaque essai raté
+     ajoute une pénalité (ex. 15 secondes de russian twist). Quand le mot est trouvé, une petite fiche
+     (description + image) s’affiche.
+     Réglé dans contenu.js (champ « tusmo » d’un jour) : mot, mode, base, penalite, unite,
+     uniteSingulier, description, image, dictionnaire. La partie est gardée dans le navigateur : fermer
+     la fenêtre ou recharger la page ne permet pas de repartir de zéro. */
+  function afficherTusmo(jour, contenu) {
+    var zone = document.getElementById("fiche-tusmo");
+    zone.textContent = "";
+    if (tusmoEnCours) tusmoEnCours();
+    tusmoEnCours = null;
+    var config = contenu.tusmo;
+    zone.hidden = !config;
+    if (!config) return;
+
+    // « Traîneau » -> « TRAINEAU » : sans accent, sans espace ni tiret, en majuscules
+    function normaliser(texte) {
+      return String(texte)
+        .replace(/[œŒ]/g, "oe").replace(/[æÆ]/g, "ae")
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-zA-Z]/g, "").toUpperCase();
+    }
+
+    /* --- réglages (valeurs par défaut si le champ est absent ou invalide) --- */
+    var motAffiche = config.mot ? String(config.mot).trim() : "";
+    var secret = normaliser(motAffiche);
+    if (secret.length < 2) {
+      var vide = document.createElement("p");
+      vide.className = "dino-aide";
+      vide.textContent = "Aucun mot mystère n’est prévu pour cette case.";
+      zone.appendChild(vide);
+      return;
+    }
+    var n = secret.length;
+    var modeTusmo = String(config.mode || "tusmo").toLowerCase() !== "wordle";
+    var base = Number(config.base);
+    if (!(base >= 0)) base = 0;
+    var penalite = Number(config.penalite);
+    if (!(penalite >= 0)) penalite = 15;
+    var unite = config.unite !== undefined ? String(config.unite) : "secondes de russian twist";
+    var uniteSingulier = config.uniteSingulier !== undefined
+      ? String(config.uniteSingulier)
+      : (config.unite === undefined ? "seconde de russian twist" : unite);
+    var description = config.description ? String(config.description) : "";
+    var image = config.image ? String(config.image) : "";
+    var dictionnaire = null; // facultatif : si une liste est donnée, les essais qui n’y sont pas sont refusés (sans pénalité)
+    if (Array.isArray(config.dictionnaire) && config.dictionnaire.length) {
+      dictionnaire = {};
+      config.dictionnaire.forEach(function (m) { dictionnaire[normaliser(m)] = true; });
+    }
+    var cle = CLE_STOCKAGE + "-tusmo-" + jour;
+
+    var formatNombre = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
+    function quantite(nb) {
+      var mot = nb === 1 ? uniteSingulier : unite;
+      return formatNombre.format(nb) + (mot ? " " + mot : "");
+    }
+    function pluriel(nb, mot) { return nb + " " + mot + (nb > 1 ? "s" : ""); }
+
+    /* --- l’état de la partie --- */
+    var essais = []; // les essais déjà validés (le dernier est le bon si le mot est trouvé)
+    lireListe(cle).forEach(function (e) {
+      if (essais.indexOf(secret) < 0 && typeof e === "string" && e.length === n && /^[A-Z]+$/.test(e)) essais.push(e);
+    });
+    var trouve = essais.indexOf(secret) >= 0;
+    var courant = "";           // les lettres tapées pour l’essai en cours
+    var minuteries = [];
+    var ecouteur = false;
+    var etatsTouches = {};      // état de chaque lettre du clavier : 3 = bien placée, 2 = mal placée, 1 = absente
+
+    function nbRates() { return essais.length - (trouve ? 1 : 0); }
+    function total() { return base + nbRates() * penalite; }
+    function premiereLettre() { return modeTusmo ? secret.charAt(0) : ""; }
+    courant = premiereLettre();
+
+    // vert / jaune / gris, en gérant bien les lettres en double
+    function evaluer(essai) {
+      var etats = [], restantes = {}, i;
+      for (i = 0; i < n; i++) {
+        if (essai.charAt(i) === secret.charAt(i)) etats[i] = "bon";
+        else { etats[i] = "absent"; restantes[secret.charAt(i)] = (restantes[secret.charAt(i)] || 0) + 1; }
+      }
+      for (i = 0; i < n; i++) {
+        if (etats[i] !== "bon" && restantes[essai.charAt(i)] > 0) {
+          etats[i] = "mal";
+          restantes[essai.charAt(i)]--;
+        }
+      }
+      return etats;
+    }
+
+    // mode Tusmo : la première lettre et les lettres déjà bien placées sont rappelées dans l’essai suivant
+    function indices() {
+      var rappel = [], i;
+      for (i = 0; i < n; i++) rappel[i] = "";
+      if (modeTusmo) rappel[0] = secret.charAt(0);
+      essais.forEach(function (essai) {
+        var etats = evaluer(essai);
+        for (i = 0; i < n; i++) if (etats[i] === "bon") rappel[i] = secret.charAt(i);
+      });
+      return rappel;
+    }
+
+    /* --- éléments de la fenêtre --- */
+    var aide = document.createElement("p");
+    aide.className = "dino-aide";
+    aide.textContent = "Devine le mot de " + n + " lettres. Vert : lettre bien placée. Jaune : lettre présente mais mal placée." +
+      (modeTusmo ? " La première lettre est donnée." : "") +
+      " Essais illimités, mais chaque essai raté ajoute " + quantite(penalite) + ".";
+
+    var compteur = document.createElement("p");
+    compteur.className = "tusmo-compteur";
+
+    var grille = document.createElement("div");
+    grille.className = "tusmo-grille";
+
+    var message = document.createElement("p");
+    message.className = "tusmo-message";
+    message.setAttribute("role", "status");
+
+    var clavier = document.createElement("div");
+    clavier.className = "tusmo-clavier";
+
+    var resultat = document.createElement("div");
+    resultat.className = "tusmo-resultat";
+    resultat.hidden = true;
+
+    var annonce = document.createElement("p"); // lu par les lecteurs d’écran seulement (le reste est déjà affiché)
+    annonce.className = "tusmo-sr";
+    annonce.setAttribute("role", "status");
+
+    /* --- la grille --- */
+    function creerLigne() {
+      var el = document.createElement("div");
+      el.className = "tusmo-ligne";
+      el.style.setProperty("--n", n);
+      el.style.setProperty("--ecart", (n >= 11 ? 2 : n >= 9 ? 3 : 5) + "px"); // les mots longs ont des cases plus serrées
+      var tuiles = [];
+      for (var i = 0; i < n; i++) {
+        var t = document.createElement("span");
+        t.className = "tusmo-tuile";
+        t.setAttribute("aria-hidden", "true");
+        el.appendChild(t);
+        tuiles.push(t);
+      }
+      return { el: el, tuiles: tuiles };
+    }
+
+    var ligneCourante = null;
+
+    function afficherCourante() {
+      if (!ligneCourante) return;
+      var rappel = indices();
+      var descriptionLigne = "";
+      for (var i = 0; i < n; i++) {
+        var t = ligneCourante.tuiles[i];
+        if (i < courant.length) {
+          t.textContent = courant.charAt(i);
+          t.className = "tusmo-tuile " + (modeTusmo && i === 0 ? "tusmo-tuile--indice" : "tusmo-tuile--saisie");
+        } else if (rappel[i]) {
+          t.textContent = rappel[i];
+          t.className = "tusmo-tuile tusmo-tuile--indice tusmo-tuile--rappel";
+        } else {
+          t.textContent = modeTusmo ? "·" : "";
+          t.className = "tusmo-tuile tusmo-tuile--vide";
+        }
+        descriptionLigne += (i < courant.length ? courant.charAt(i) : (rappel[i] || "vide")) + " ";
+      }
+      ligneCourante.el.setAttribute("aria-label", "Essai en cours : " + descriptionLigne.trim());
+    }
+
+    function nouvelleLigneCourante() {
+      ligneCourante = creerLigne();
+      ligneCourante.el.setAttribute("role", "group");
+      grille.appendChild(ligneCourante.el);
+      afficherCourante();
+      grille.scrollTop = grille.scrollHeight;
+    }
+
+    // transforme une ligne en ligne « corrigée » (avec ou sans animation de retournement)
+    function reveler(ligne, essai, animer) {
+      var etats = evaluer(essai);
+      var libelles = { bon: "bien placée", mal: "mal placée", absent: "absente du mot" };
+      var resume = [];
+      for (var i = 0; i < n; i++) {
+        var t = ligne.tuiles[i];
+        t.textContent = essai.charAt(i);
+        t.className = "tusmo-tuile tusmo-tuile--" + etats[i] + (animer ? " tusmo-tuile--anim" : "");
+        t.style.setProperty("--i", i);
+        resume.push(essai.charAt(i) + " " + libelles[etats[i]]);
+      }
+      ligne.el.setAttribute("role", "group");
+      ligne.el.setAttribute("aria-label", "Essai : " + resume.join(", "));
+    }
+
+    /* --- le clavier à l’écran --- */
+    var RANGEES = [
+      ["A", "Z", "E", "R", "T", "Y", "U", "I", "O", "P"],
+      ["Q", "S", "D", "F", "G", "H", "J", "K", "L", "M"],
+      ["ENTREE", "W", "X", "C", "V", "B", "N", "EFFACER"]
+    ];
+    var touches = {};
+
+    function majTouches() {
+      Object.keys(touches).forEach(function (lettre) {
+        var etat = etatsTouches[lettre];
+        touches[lettre].className = "tusmo-touche" + (etat ? " tusmo-touche--" + (etat === 3 ? "bon" : etat === 2 ? "mal" : "absent") : "");
+      });
+    }
+
+    function memoriserEtats(essai) {
+      var etats = evaluer(essai);
+      var valeur = { bon: 3, mal: 2, absent: 1 };
+      for (var i = 0; i < n; i++) {
+        var lettre = essai.charAt(i);
+        if ((etatsTouches[lettre] || 0) < valeur[etats[i]]) etatsTouches[lettre] = valeur[etats[i]];
+      }
+    }
+
+    RANGEES.forEach(function (rangee) {
+      var ligne = document.createElement("div");
+      ligne.className = "tusmo-rangee";
+      rangee.forEach(function (code) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "tusmo-touche";
+        if (code === "ENTREE") {
+          b.textContent = "Entrée";
+          b.setAttribute("aria-label", "Valider l’essai");
+          b.classList.add("tusmo-touche--large");
+          b.addEventListener("click", function () { b.blur(); valider(); });
+        } else if (code === "EFFACER") {
+          b.textContent = "⌫";
+          b.setAttribute("aria-label", "Effacer la dernière lettre");
+          b.classList.add("tusmo-touche--large");
+          b.addEventListener("click", function () { b.blur(); effacer(); });
+        } else {
+          b.textContent = code;
+          touches[code] = b;
+          b.addEventListener("click", function () { b.blur(); saisir(code); });
+        }
+        ligne.appendChild(b);
+      });
+      clavier.appendChild(ligne);
+    });
+
+    /* --- actions --- */
+    function dire(texte) { message.textContent = texte || ""; }
+
+    function saisir(lettre) {
+      if (trouve || courant.length >= n) return;
+      courant += lettre;
+      dire("");
+      afficherCourante();
+    }
+
+    function effacer() {
+      if (trouve || courant.length <= premiereLettre().length) return;
+      courant = courant.slice(0, -1);
+      dire("");
+      afficherCourante();
+    }
+
+    function secouer(texte) {
+      dire(texte);
+      if (!ligneCourante) return;
+      ligneCourante.el.classList.remove("tusmo-ligne--secoue");
+      void ligneCourante.el.offsetWidth; // relance l’animation
+      ligneCourante.el.classList.add("tusmo-ligne--secoue");
+    }
+
+    function majCompteur() {
+      var rates = nbRates();
+      compteur.hidden = trouve;
+      compteur.textContent = rates === 0
+        ? "Aucun essai raté pour l’instant."
+        : pluriel(rates, "essai") + " raté" + (rates > 1 ? "s" : "") + " : " + quantite(base + rates * penalite) + " à faire pour l’instant.";
+    }
+
+    function valider() {
+      if (trouve) return;
+      if (courant.length < n) { secouer("Il manque des lettres."); return; }
+      if (dictionnaire && courant !== secret && !dictionnaire[courant]) {
+        secouer("Ce mot n’est pas dans le dictionnaire (aucune pénalité).");
+        return;
+      }
+      var essai = courant;
+      essais.push(essai);
+      ecrireListe(cle, essais); // enregistré tout de suite : fermer la fenêtre ou recharger ne permet pas d’effacer un essai raté
+      dire("");
+      reveler(ligneCourante, essai, true);
+      var duree = n * 200 + 600;
+      memoriserEtats(essai);
+      minuteries.push(setTimeout(majTouches, duree)); // les couleurs du clavier arrivent après le retournement des lettres
+      trouve = essai === secret;
+      if (trouve) {
+        terminer(true);
+      } else {
+        courant = premiereLettre();
+        nouvelleLigneCourante();
+        annonce.textContent = "Essai raté. " + pluriel(nbRates(), "essai") + " raté" + (nbRates() > 1 ? "s" : "") + " pour l’instant.";
+      }
+      majCompteur();
+    }
+
+    function afficherResultat() {
+      resultat.textContent = "";
+      var rates = nbRates();
+      var montant = document.createElement("p");
+      montant.className = "piece-enjeu piece-enjeu--final";
+      montant.textContent = total() === 0 ? "Rien à faire : du premier coup !" : "À faire : " + quantite(total());
+      resultat.appendChild(montant);
+
+      var details = document.createElement("ol");
+      details.className = "de-historique";
+      var l1 = document.createElement("li");
+      l1.textContent = "Trouvé en " + pluriel(essais.length, "essai") + (rates ? " (" + rates + " raté" + (rates > 1 ? "s" : "") + ")" : "");
+      details.appendChild(l1);
+      if (rates) {
+        var l2 = document.createElement("li");
+        l2.textContent = "Calcul : " + formatNombre.format(base) + " + " + rates + " × " + formatNombre.format(penalite) + " = " + quantite(total());
+        details.appendChild(l2);
+      }
+      resultat.appendChild(details);
+
+      var carte = document.createElement("div");
+      carte.className = "tusmo-carte";
+      if (image) {
+        var img = document.createElement("img");
+        img.className = "tusmo-carte-image";
+        img.src = image;
+        img.alt = motAffiche;
+        img.loading = "lazy";
+        img.addEventListener("error", function () { img.hidden = true; }); // image pas encore ajoutée : on la cache
+        carte.appendChild(img);
+      }
+      var corps = document.createElement("div");
+      corps.className = "tusmo-carte-corps";
+      var titre = document.createElement("h3");
+      titre.className = "tusmo-carte-mot";
+      titre.textContent = motAffiche;
+      corps.appendChild(titre);
+      if (description) {
+        var texte = document.createElement("p");
+        texte.textContent = description;
+        corps.appendChild(texte);
+      }
+      carte.appendChild(corps);
+      resultat.appendChild(carte);
+      resultat.hidden = false;
+      annonce.textContent = "Bravo ! Le mot était " + motAffiche + ". " + (total() === 0 ? "Rien à faire." : "À faire : " + quantite(total()) + ".");
+    }
+
+    function terminer(animer) {
+      brancher(false);
+      clavier.hidden = true;
+      message.hidden = true;
+      aide.hidden = true;
+      if (ligneCourante && ligneCourante.el.parentNode) ligneCourante.el.parentNode.removeChild(ligneCourante.el);
+      ligneCourante = null;
+      majCompteur();
+      if (animer) {
+        minuteries.push(setTimeout(function () {
+          afficherResultat();
+          resultat.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        }, n * 200 + 700));
+      } else {
+        afficherResultat();
+      }
+    }
+
+    /* --- le clavier de l’ordinateur --- */
+    function surClavier(evenement) {
+      if (trouve || evenement.ctrlKey || evenement.metaKey || evenement.altKey) return;
+      if (evenement.key === "Enter") {
+        evenement.preventDefault();
+        if (!evenement.repeat) valider();
+      } else if (evenement.key === "Backspace") {
+        evenement.preventDefault();
+        effacer();
+      } else if (evenement.key && evenement.key.length === 1) {
+        var lettre = normaliser(evenement.key);
+        if (lettre.length === 1) {
+          evenement.preventDefault();
+          saisir(lettre);
+        }
+      }
+    }
+
+    function brancher(oui) {
+      if (oui && !ecouteur) document.addEventListener("keydown", surClavier);
+      else if (!oui && ecouteur) document.removeEventListener("keydown", surClavier);
+      ecouteur = oui;
+    }
+
+    function nettoyer() {
+      brancher(false);
+      minuteries.forEach(clearTimeout);
+      minuteries = [];
+    }
+
+    /* --- mise en place (avec les essais déjà enregistrés) --- */
+    essais.forEach(function (essai) {
+      var ligne = creerLigne();
+      reveler(ligne, essai, false);
+      grille.appendChild(ligne.el);
+      memoriserEtats(essai);
+    });
+    majTouches();
+    majCompteur();
+
+    zone.appendChild(aide);
+    zone.appendChild(compteur);
+    zone.appendChild(grille);
+    zone.appendChild(message);
+    zone.appendChild(clavier);
+    zone.appendChild(annonce);
+    zone.appendChild(resultat);
+
+    if (trouve) {
+      terminer(false);
+    } else {
+      nouvelleLigneCourante();
+      brancher(true);
+    }
+    tusmoEnCours = nettoyer; // la fenêtre se ferme : on retire l’écoute du clavier (la partie est déjà enregistrée)
+
+    if (modeTest) {
+      window.__tusmo = { secret: secret, essais: function () { return essais.slice(); } }; // sert aux tests automatiques
+      var remise = document.createElement("button");
+      remise.type = "button";
+      remise.className = "de-reset";
+      remise.textContent = "Remettre le mot à zéro (mode test)";
+      remise.addEventListener("click", function () {
+        nettoyer();
+        try { localStorage.removeItem(cle); } catch (e) { /* stockage indisponible */ }
+        afficherTusmo(jour, contenu);
+      });
+      zone.appendChild(remise);
+    }
+  }
+
   /* ---------- Vidéos YouTube des participants ---------- */
   function trouverParticipant(nom) {
     var cle = String(nom || "").trim().toLowerCase();
@@ -3462,6 +3907,7 @@
     afficherDino(jour, contenu);
     afficherTonneau(jour, contenu);
     afficherCanards(jour, contenu);
+    afficherTusmo(jour, contenu);
     afficherVideos(contenu);
 
     document.documentElement.classList.add("fiche-ouverte"); // met le décor en pause (voir style.css)
@@ -3505,6 +3951,7 @@
     if (dinoEnCours) dinoEnCours(); // et terminer la partie de dino (le score est gardé)
     if (tonneauEnCours) tonneauEnCours(); // et terminer la partie de tonneau (le score est gardé)
     if (canardsEnCours) canardsEnCours(); // et arrêter l’animation de la pêche aux canards
+    if (tusmoEnCours) tusmoEnCours(); // et retirer l’écoute du clavier du mot mystère
     document.getElementById("fiche-videos").textContent = ""; // arrête une vidéo en cours
     afficher();
     // le tableau est redessiné : on rend le focus à la case qu’on vient de fermer
@@ -3520,6 +3967,7 @@
     if (dinoEnCours) dinoEnCours();
     if (tonneauEnCours) tonneauEnCours();
     if (canardsEnCours) canardsEnCours();
+    if (tusmoEnCours) tusmoEnCours();
   });
 
   document.getElementById("fiche-fermer").addEventListener("click", fermerFiche);
