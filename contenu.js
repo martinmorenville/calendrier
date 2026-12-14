@@ -272,7 +272,8 @@ const PARTICIPANTS = [
               La partie est gardée dans le navigateur : fermer la fenêtre ou recharger la page ne permet
               pas de repartir de zéro.
    - pedantix : (facultatif) un extrait Wikipédia masqué, façon Pedantix. Il faut proposer les mots
-                de l’extrait pour les révéler et deviner le titre de la page. Exemple :
+                de l’extrait pour les révéler et deviner le titre (ses mots peuvent être proposés
+                séparément, dans n’importe quel ordre). Exemple :
                   pedantix: { page: "Père Noël", base: 0, penalite: 1 }
                 · page     : titre de la page sur fr.wikipedia.org (à choisir pour le jour)
                 · base     : nombre de pompes de départ (0 par défaut)
@@ -411,10 +412,10 @@ const JOURS = {
           image: "images/aquaponey.png"
         } },
   15: { titre: "Pedantix !",
-        texte: "Devine la page Wikipédia ! Propose des mots pour les révéler dans l’extrait, puis trouve le titre de la page. Chaque proposition ajoute des pompes, même celle qui te fait gagner.\n\n" +
+        texte: "Devine la page Wikipédia ! Propose des mots pour les révéler dans l’extrait, puis trouve le titre de la page. Tu peux proposer les mots du titre un par un, dans n’importe quel ordre : quand tous ses mots ont été proposés, tu as trouvé la page. Chaque proposition ajoute des pompes, même celle qui te fait gagner.\n\n" +
                "La page et le nombre de pompes sont personnalisables dans le champ pedantix juste en dessous.",
         pedantix: {
-          page: "Père Noël", // remplace par le titre de la page Wikipédia que tu choisis
+          page: "Lancer de nain", // remplace par le titre de la page Wikipédia que tu choisis
           base: 0,
           penalite: 1,
           unite: "pompes",

@@ -3739,9 +3739,20 @@
     var essais = lireListe(cle).filter(function (e) {
       return typeof e === "string" && normaliser(e);
     });
-    var trouve = essais.some(function (e) { return normaliser(e) === pageNormalisee; });
+    var trouve = false;
     var mots = [];
+    var motsTitre = [];
     var titrePage = "";
+
+    function titreTrouveAvec(propositions) {
+      if (!titrePage || !motsTitre.length) return false;
+      var proposes = {};
+      propositions.forEach(function (proposition) {
+        proposes[normaliser(proposition)] = true;
+      });
+      return proposes[normaliser(titrePage)] ||
+        motsTitre.every(function (mot) { return proposes[mot]; });
+    }
     var boutonReessayer = null;
 
     function quantite(nombre) {
@@ -3821,11 +3832,11 @@
 
     function mettreAJourEssais() {
       listeEssais.textContent = "";
-      essais.forEach(function (essai) {
+      essais.forEach(function (essai, index) {
         var normalise = normaliser(essai);
         var occurrences = mots.filter(function (mot) { return mot.normalise === normalise; }).length;
         var ligne = document.createElement("li");
-        ligne.textContent = essai + " — " + (normalise === normaliser(titrePage)
+        ligne.textContent = essai + " — " + (titreTrouveAvec(essais.slice(0, index + 1))
           ? "page trouvée"
           : occurrences
             ? occurrences + " occurrence" + (occurrences > 1 ? "s" : "") + " révélée" + (occurrences > 1 ? "s" : "")
@@ -3900,7 +3911,15 @@
           titrePage = page.title;
           var extrait = String(page.extract || "").trim();
           if (!extrait) throw new Error("aucun extrait disponible");
-          trouve = essais.some(function (e) { return normaliser(e) === normaliser(titrePage); });
+          var motsTitreVus = {};
+          motsTitre = (titrePage.match(/[\p{L}\p{M}\p{N}]+(?:['’\-][\p{L}\p{M}\p{N}]+)*/gu) || [])
+            .map(normaliser)
+            .filter(function (mot) {
+              if (!mot || motsTitreVus[mot]) return false;
+              motsTitreVus[mot] = true;
+              return true;
+            });
+          trouve = titreTrouveAvec(essais);
           statutJeu.textContent = "";
           bouton.disabled = false;
           if (boutonReessayer && boutonReessayer.parentNode) boutonReessayer.parentNode.removeChild(boutonReessayer);
@@ -3950,7 +3969,7 @@
       }
       essais.push(proposition);
       ecrireListe(cle, essais);
-      trouve = normalisee === normaliser(titrePage);
+      trouve = titreTrouveAvec(essais);
       champ.value = "";
       statutJeu.textContent = "";
       mettreAJourArticle();
