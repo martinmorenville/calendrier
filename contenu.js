@@ -55,15 +55,15 @@ const CONFIG = {
    ========================================================= */
 
 const PARTICIPANTS = [
-  { nom: "Matthys", points: 90, image: "images/participant1.png" },
-  { nom: "Lilian", points: 105,  image: "images/participant2.png" },
-  { nom: "Naël", points: 110,  image: "images/participant3.png" },
-  { nom: "Mathias", points: 108,  image: "images/participant4.png" },
+  { nom: "Matthys", points: 100, image: "images/participant1.png" },
+  { nom: "Lilian", points: 115,  image: "images/participant2.png" },
+  { nom: "Naël", points: 120,  image: "images/participant3.png" },
+  { nom: "Mathias", points: 118,  image: "images/participant4.png" },
   { nom: "Ny-Harena", points: 65,  image: "images/participant5.png" },
   { nom: "Edgar", points: 75,  image: "images/participant7.png" },
   { nom: "Mattéo", points: 35,  image: "images/participant8.png" },
-  { nom: "Martin", points: 110,  image: "images/participant6.png" },
-  { nom: "Zakari", points: 88,  image: "images/participant9.png" }
+  { nom: "Martin", points: 120,  image: "images/participant6.png" },
+  { nom: "Zakari", points: 98,  image: "images/participant9.png" }
 ];
 
 /* =========================================================
@@ -398,7 +398,7 @@ const JOURS = {
     texte: "Pas de bla bla, pas de chi chi, 400m en moins d'une minute"
   },
   13: { titre: "A l'eau les sportifs",   texte: "Cette semaine défi de natation \n\n500m = 15 points\n750m = 18 points\n1000m = 20 points \n\n Et pour les gens sans piscine fixe, 5km de course à pied \n\n40min = 15 points\n37min = 18 points\n34min = 20 points" },
-  14: { titre: "Un Motus musclé !",
+  14: { titre: "Un Motus musclé ! (10 points)",
         texte: "Bienvenue dans le Motus du calendrier, mes petits sportifs ! Comme dans la célèbre émission, ton but est de deviner le mot caché, et je me demande bien ça peut être quoi dans ce calendrier du groupe SPORT (<-indice pas du tout subtil) et en plus c'est Noël avant l'heure, on t'offre la première !\n\n" +
                "Tu pars avec 100 secondes de russian twist. Tu as autant d'essais que tu veux, mais chaque essai raté t'en ajoute 15 de plus ! Alors réfléchis bien avant de valider...\n\n",
         tusmo: {
@@ -411,15 +411,14 @@ const JOURS = {
           description: "Des petits poneys dans l'eau.",
           image: "images/aquaponey.png"
         } },
-  15: { titre: "Pedantix !",
-        texte: "Devine la page Wikipédia ! Propose des mots pour les révéler dans l’extrait, puis trouve le titre de la page. Tu peux proposer les mots du titre un par un, dans n’importe quel ordre : quand tous ses mots ont été proposés, tu as trouvé la page. Chaque proposition ajoute des pompes, même celle qui te fait gagner.\n\n" +
-               "La page et le nombre de pompes sont personnalisables dans le champ pedantix juste en dessous.",
+  15: { titre: "Pedantix sportif ! (5 points)",
+        texte: "Devine la page Wikipédia ! Propose des mots pour les révéler dans l’extrait, puis trouve le titre de la page. Chaque proposition ajoute 2 squats.\n\n",             
         pedantix: {
           page: "Lancer de nain", // remplace par le titre de la page Wikipédia que tu choisis
           base: 0,
-          penalite: 1,
-          unite: "pompes",
-          uniteSingulier: "pompe"
+          penalite: 2,
+          unite: "squats",
+          uniteSingulier: "squat"
         } },
   16: { titre: "Sortie footing",     texte: "Débutant : 5 fois (1 minute de course, 2 minutes de marche).\nIntermédiaire : 20 minutes de footing à un rythme où tu peux encore parler." },
   17: { titre: "L’équilibre",        texte: "Débutant : 20 secondes sur une jambe, un appui proche.\nIntermédiaire : 30 secondes sur chaque jambe, yeux fermés." },

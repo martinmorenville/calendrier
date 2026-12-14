@@ -1909,6 +1909,14 @@ html.fiche-ouverte .grille *::after {
   -webkit-user-select: none;
 }
 
+.pedantix-mot--proche {
+  border-radius: 2px;
+  padding: 0 0.1em;
+  background: #f2a524;
+  color: #172a43;
+  font-weight: 700;
+}
+
 .pedantix-resultat { margin-top: 0.8rem; }
 .pedantix-resultat a { font-weight: 700; }
 

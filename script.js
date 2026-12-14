@@ -3726,6 +3726,63 @@
         .replace(/[^\p{L}\p{N}]/gu, "");
     }
 
+    var famillesVerbes = {
+      avoir: "ai as a avons avez ont avais avait avions aviez avaient eus eut eumes eutes eurent aurai auras aura aurons aurez auront aurais aurait aurions auriez auraient aie aies ait ayons ayez aient eusse eusses eussions eussiez eussent eu eue eus eues ayant",
+      etre: "suis es est sommes etes sont etais etait etions etiez etaient fus fut fumes futes furent serai seras sera serons serez seront serais serait serions seriez seraient sois soit soyons soyez soient fusse fusses fussions fussiez fussent ete etant",
+      aller: "vais vas va allons allez vont allais allait allions alliez allaient allai allas alla allames allates allerent irai iras ira irons irez iront irais irait irions iriez iraient aille ailles aillent aillez alle allee alles allant",
+      faire: "fais fait faisons faites font faisais faisait faisions faisiez faisaient fis fit fimes fites firent ferai feras fera ferons ferez feront ferais ferait ferions feriez feraient fasse fasses fasse fassions fassiez fassent faites faite faits faites faisant"
+    };
+
+    function variantesMot(texte) {
+      var mot = normaliser(texte);
+      var variantes = {};
+      variantes[mot] = true;
+      var verbeIrregulier = false;
+
+      Object.keys(famillesVerbes).forEach(function (infinitif) {
+        var formes = famillesVerbes[infinitif].split(" ").map(normaliser);
+        if (mot === infinitif || formes.indexOf(mot) !== -1) {
+          verbeIrregulier = true;
+          variantes[infinitif] = true;
+          formes.forEach(function (forme) { variantes[forme] = true; });
+        }
+      });
+
+      if (!verbeIrregulier && mot.length > 3 && mot.slice(-2) === "er") {
+        var radical = mot.slice(0, -2);
+        ("e es ons ez ent ais ait ions iez aient ai as a ames ates erent erai eras era erons erez eront erais erait erions eriez eraient ant ee ees")
+          .split(" ").forEach(function (fin) { variantes[radical + fin] = true; });
+      }
+
+      return variantes;
+    }
+
+    function distanceEdition(a, b, limite) {
+      if (Math.abs(a.length - b.length) > limite) return limite + 1;
+      var precedent = [];
+      for (var j = 0; j <= b.length; j++) precedent[j] = j;
+      for (var i = 1; i <= a.length; i++) {
+        var courant = [i];
+        var minimum = i;
+        for (j = 1; j <= b.length; j++) {
+          courant[j] = Math.min(
+            courant[j - 1] + 1,
+            precedent[j] + 1,
+            precedent[j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1)
+          );
+          if (courant[j] < minimum) minimum = courant[j];
+        }
+        if (minimum > limite) return limite + 1;
+        precedent = courant;
+      }
+      return precedent[b.length];
+    }
+
+    function seuilProximite(a, b) {
+      var longueur = Math.max(a.length, b.length);
+      return longueur < 4 ? 0 : (longueur >= 8 ? 2 : 1);
+    }
+
     var pageDemandee = config.page ? String(config.page).trim() : "";
     var pageNormalisee = normaliser(pageDemandee);
     var base = Number(config.base);
@@ -3762,7 +3819,8 @@
 
     var aide = document.createElement("p");
     aide.className = "dino-aide";
-    aide.textContent = "Propose un mot de l’extrait pour le révéler. Tu peux aussi proposer directement le titre de la page. " +
+    aide.textContent = "Propose un mot de l’extrait pour le révéler. Les conjugaisons courantes d’« avoir », « être », « aller », « faire » et des verbes réguliers en -er sont révélées ensemble. " +
+      "Une orthographe proche colore l’emplacement en orange et y affiche ta proposition. Tu peux aussi proposer directement le titre de la page. " +
       "Tu pars avec " + quantite(base) + " ; chaque proposition ajoute " + quantite(penalite) + ".";
 
     var compteur = document.createElement("p");
@@ -3821,12 +3879,32 @@
 
     function mettreAJourArticle() {
       var proposes = {};
-      essais.forEach(function (essai) { proposes[normaliser(essai)] = true; });
+      essais.forEach(function (essai) {
+        Object.keys(variantesMot(essai)).forEach(function (variante) { proposes[variante] = true; });
+      });
       mots.forEach(function (mot) {
         var visible = trouve || proposes[mot.normalise];
-        mot.element.textContent = mot.texte;
+        var proche = "";
+        var meilleureDistance = Infinity;
+        if (!visible) {
+          essais.forEach(function (essai) {
+            var proposition = normaliser(essai);
+            var seuil = seuilProximite(proposition, mot.normalise);
+            if (!seuil) return;
+            var distance = distanceEdition(proposition, mot.normalise, seuil);
+            if (distance > 0 && distance <= seuil && distance < meilleureDistance) {
+              proche = essai;
+              meilleureDistance = distance;
+            }
+          });
+        }
+        mot.element.textContent = proche || mot.texte;
         mot.element.classList.toggle("pedantix-mot--cache", !visible);
-        mot.element.setAttribute("aria-label", visible ? mot.texte : "mot masqué");
+        mot.element.classList.toggle("pedantix-mot--proche", !visible && !!proche);
+        mot.element.setAttribute(
+          "aria-label",
+          visible ? mot.texte : (proche ? "mot proche de " + proche : "mot masqué")
+        );
       });
     }
 
@@ -3834,7 +3912,8 @@
       listeEssais.textContent = "";
       essais.forEach(function (essai, index) {
         var normalise = normaliser(essai);
-        var occurrences = mots.filter(function (mot) { return mot.normalise === normalise; }).length;
+        var variantes = variantesMot(essai);
+        var occurrences = mots.filter(function (mot) { return !!variantes[mot.normalise]; }).length;
         var ligne = document.createElement("li");
         ligne.textContent = essai + " — " + (titreTrouveAvec(essais.slice(0, index + 1))
           ? "page trouvée"
@@ -3865,6 +3944,7 @@
 
     function rendreExtrait(texte) {
       article.textContent = "";
+      mots = [];
       var morceaux = texte.match(/[\p{L}\p{M}\p{N}]+(?:['’\-][\p{L}\p{M}\p{N}]+)*|[^\p{L}\p{M}\p{N}]+/gu) || [];
       morceaux.forEach(function (morceau) {
         if (/^[\p{L}\p{M}\p{N}]/u.test(morceau)) {
