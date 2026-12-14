@@ -15,6 +15,7 @@
   var tonneauEnCours = null; // arrête la partie de tonneau (si on ferme la fenêtre en pleine partie)
   var canardsEnCours = null; // arrête l’animation de la pêche aux canards (si on ferme la fenêtre)
   var tusmoEnCours = null; // retire l’écoute du clavier du mot mystère (si on ferme la fenêtre)
+  var pedantixEnCours = null; // annule le chargement de Wikipédia si on ferme la fenêtre
 
   document.getElementById("titre").textContent = CONFIG.titre;
   document.getElementById("sous-titre").textContent = CONFIG.sousTitre;
@@ -3705,6 +3706,279 @@
     }
   }
 
+  /* ---------- Mini-jeu Pedantix ----------
+     Les mots d’un extrait Wikipédia sont cachés jusqu’à ce qu’ils soient proposés. La page et la
+     pénalité sont configurées dans contenu.js (champ « pedantix »). */
+  function afficherPedantix(jour, contenu) {
+    var zone = document.getElementById("fiche-pedantix");
+    zone.textContent = "";
+    if (pedantixEnCours) pedantixEnCours();
+    pedantixEnCours = null;
+    var config = contenu.pedantix;
+    zone.hidden = !config;
+    if (!config) return;
+
+    function normaliser(texte) {
+      return String(texte)
+        .normalize("NFD")
+        .replace(/\p{M}/gu, "")
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}]/gu, "");
+    }
+
+    var pageDemandee = config.page ? String(config.page).trim() : "";
+    var pageNormalisee = normaliser(pageDemandee);
+    var base = Number(config.base);
+    if (!isFinite(base) || base < 0) base = 0;
+    var penalite = Number(config.penalite);
+    if (!isFinite(penalite) || penalite < 0) penalite = 1;
+    var unite = config.unite !== undefined ? String(config.unite) : "pompes";
+    var uniteSingulier = config.uniteSingulier !== undefined ? String(config.uniteSingulier) : "pompe";
+    var formatNombre = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
+    var cle = CLE_STOCKAGE + "-pedantix-" + jour + "-" + pageNormalisee;
+    var essais = lireListe(cle).filter(function (e) {
+      return typeof e === "string" && normaliser(e);
+    });
+    var trouve = essais.some(function (e) { return normaliser(e) === pageNormalisee; });
+    var mots = [];
+    var titrePage = "";
+    var boutonReessayer = null;
+
+    function quantite(nombre) {
+      var mot = nombre === 1 ? uniteSingulier : unite;
+      return formatNombre.format(nombre) + (mot ? " " + mot : "");
+    }
+
+    var aide = document.createElement("p");
+    aide.className = "dino-aide";
+    aide.textContent = "Propose un mot de l’extrait pour le révéler. Tu peux aussi proposer directement le titre de la page. " +
+      "Tu pars avec " + quantite(base) + " ; chaque proposition ajoute " + quantite(penalite) + ".";
+
+    var compteur = document.createElement("p");
+    compteur.className = "pedantix-compteur";
+    compteur.setAttribute("role", "status");
+
+    var statutJeu = document.createElement("p");
+    statutJeu.className = "pedantix-message";
+    statutJeu.setAttribute("role", "status");
+
+    var form = document.createElement("form");
+    form.className = "pedantix-form";
+    var champ = document.createElement("input");
+    champ.type = "text";
+    champ.id = "pedantix-saisie";
+    champ.autocomplete = "off";
+    champ.maxLength = 100;
+    champ.setAttribute("aria-label", "Mot ou titre de la page à proposer");
+    champ.placeholder = "Un mot ou le titre de la page";
+    var bouton = document.createElement("button");
+    bouton.type = "submit";
+    bouton.textContent = "Proposer";
+    form.appendChild(champ);
+    form.appendChild(bouton);
+
+    var listeEssais = document.createElement("ul");
+    listeEssais.className = "pedantix-essais";
+    var articleTitre = document.createElement("h3");
+    articleTitre.className = "pedantix-article-titre";
+    articleTitre.textContent = "Extrait Wikipédia";
+    var article = document.createElement("div");
+    article.className = "pedantix-article";
+    article.setAttribute("role", "region");
+    article.setAttribute("aria-label", "Extrait Wikipédia avec des mots masqués");
+    article.hidden = true;
+    var resultat = document.createElement("div");
+    resultat.className = "pedantix-resultat";
+    resultat.hidden = true;
+
+    zone.appendChild(aide);
+    zone.appendChild(compteur);
+    zone.appendChild(statutJeu);
+    zone.appendChild(form);
+    zone.appendChild(listeEssais);
+    zone.appendChild(articleTitre);
+    zone.appendChild(article);
+    zone.appendChild(resultat);
+
+    function mettreAJourCompteur() {
+      var nombre = base + essais.length * penalite;
+      compteur.textContent = essais.length === 0
+        ? "0 proposition : " + quantite(base) + " à faire."
+        : essais.length + " proposition" + (essais.length > 1 ? "s" : "") +
+          " : " + quantite(nombre) + " à faire.";
+    }
+
+    function mettreAJourArticle() {
+      var proposes = {};
+      essais.forEach(function (essai) { proposes[normaliser(essai)] = true; });
+      mots.forEach(function (mot) {
+        var visible = trouve || proposes[mot.normalise];
+        mot.element.textContent = mot.texte;
+        mot.element.classList.toggle("pedantix-mot--cache", !visible);
+        mot.element.setAttribute("aria-label", visible ? mot.texte : "mot masqué");
+      });
+    }
+
+    function mettreAJourEssais() {
+      listeEssais.textContent = "";
+      essais.forEach(function (essai) {
+        var normalise = normaliser(essai);
+        var occurrences = mots.filter(function (mot) { return mot.normalise === normalise; }).length;
+        var ligne = document.createElement("li");
+        ligne.textContent = essai + " — " + (normalise === normaliser(titrePage)
+          ? "page trouvée"
+          : occurrences
+            ? occurrences + " occurrence" + (occurrences > 1 ? "s" : "") + " révélée" + (occurrences > 1 ? "s" : "")
+            : "aucun mot révélé");
+        listeEssais.appendChild(ligne);
+      });
+    }
+
+    function afficherVictoire() {
+      form.hidden = true;
+      resultat.textContent = "";
+      var message = document.createElement("p");
+      message.className = "piece-enjeu piece-enjeu--final";
+      message.textContent = "Bravo, tu as trouvé « " + titrePage + " » ! À faire : " +
+        quantite(base + essais.length * penalite) + ".";
+      var lien = document.createElement("a");
+      lien.href = "https://fr.wikipedia.org/wiki/" + encodeURIComponent(titrePage.replace(/ /g, "_"));
+      lien.target = "_blank";
+      lien.rel = "noopener noreferrer";
+      lien.textContent = "Voir la page sur Wikipédia";
+      resultat.appendChild(message);
+      resultat.appendChild(lien);
+      resultat.hidden = false;
+      articleTitre.textContent = titrePage;
+    }
+
+    function rendreExtrait(texte) {
+      article.textContent = "";
+      var morceaux = texte.match(/[\p{L}\p{M}\p{N}]+(?:['’\-][\p{L}\p{M}\p{N}]+)*|[^\p{L}\p{M}\p{N}]+/gu) || [];
+      morceaux.forEach(function (morceau) {
+        if (/^[\p{L}\p{M}\p{N}]/u.test(morceau)) {
+          var element = document.createElement("span");
+          element.className = "pedantix-mot";
+          article.appendChild(element);
+          mots.push({ texte: morceau, normalise: normaliser(morceau), element: element });
+        } else {
+          article.appendChild(document.createTextNode(morceau));
+        }
+      });
+      article.hidden = false;
+      mettreAJourArticle();
+      mettreAJourEssais();
+      mettreAJourCompteur();
+      if (trouve) afficherVictoire();
+    }
+
+    function chargerArticle() {
+      if (!pageDemandee) {
+        statutJeu.textContent = "Configure le titre de la page Wikipédia dans contenu.js avant de lancer ce jeu.";
+        return;
+      }
+      statutJeu.textContent = "Chargement de l’extrait Wikipédia…";
+      bouton.disabled = true;
+      var url = "https://fr.wikipedia.org/w/api.php?" + new URLSearchParams({
+        action: "query",
+        prop: "extracts",
+        explaintext: "1",
+        exchars: "6000",
+        titles: pageDemandee,
+        format: "json",
+        origin: "*"
+      }).toString();
+      fetch(url, { signal: controle.signal })
+        .then(function (reponse) {
+          if (!reponse.ok) throw new Error("réponse HTTP " + reponse.status);
+          return reponse.json();
+        })
+        .then(function (donnees) {
+          var pages = donnees.query && donnees.query.pages;
+          var page = pages && pages[Object.keys(pages)[0]];
+          if (!page || page.missing !== undefined) throw new Error("page introuvable");
+          titrePage = page.title;
+          var extrait = String(page.extract || "").trim();
+          if (!extrait) throw new Error("aucun extrait disponible");
+          trouve = essais.some(function (e) { return normaliser(e) === normaliser(titrePage); });
+          statutJeu.textContent = "";
+          bouton.disabled = false;
+          if (boutonReessayer && boutonReessayer.parentNode) boutonReessayer.parentNode.removeChild(boutonReessayer);
+          boutonReessayer = null;
+          rendreExtrait(extrait);
+          if (modeTest) {
+            window.__pedantix = {
+              page: titrePage,
+              essais: function () { return essais.slice(); }
+            };
+          }
+        })
+        .catch(function (erreur) {
+          if (controle.signal.aborted) return;
+          statutJeu.textContent = "Impossible de charger cette page Wikipédia (" + erreur.message +
+            "). Vérifie le titre et ta connexion, puis réessaie.";
+          bouton.disabled = false;
+          if (!boutonReessayer) {
+            boutonReessayer = document.createElement("button");
+            boutonReessayer.type = "button";
+            boutonReessayer.className = "pedantix-reessayer";
+            boutonReessayer.textContent = "Réessayer";
+            boutonReessayer.addEventListener("click", chargerArticle);
+            form.appendChild(boutonReessayer);
+          }
+        });
+    }
+
+    form.addEventListener("submit", function (evenement) {
+      evenement.preventDefault();
+      if (trouve) return;
+      if (!titrePage) {
+        statutJeu.textContent = "Attends le chargement de l’extrait avant de proposer un mot.";
+        return;
+      }
+      var proposition = champ.value.trim();
+      var normalisee = normaliser(proposition);
+      if (!normalisee) {
+        statutJeu.textContent = "Écris un mot ou un titre avant de proposer.";
+        champ.focus();
+        return;
+      }
+      if (essais.some(function (e) { return normaliser(e) === normalisee; })) {
+        statutJeu.textContent = "Tu as déjà proposé ce mot.";
+        champ.select();
+        return;
+      }
+      essais.push(proposition);
+      ecrireListe(cle, essais);
+      trouve = normalisee === normaliser(titrePage);
+      champ.value = "";
+      statutJeu.textContent = "";
+      mettreAJourArticle();
+      mettreAJourEssais();
+      mettreAJourCompteur();
+      if (trouve) afficherVictoire();
+      champ.focus();
+    });
+
+    mettreAJourCompteur();
+    var controle = new AbortController();
+    pedantixEnCours = function () { controle.abort(); };
+    chargerArticle();
+
+    if (modeTest) {
+      var remise = document.createElement("button");
+      remise.type = "button";
+      remise.className = "de-reset";
+      remise.textContent = "Remettre Pedantix à zéro (mode test)";
+      remise.addEventListener("click", function () {
+        controle.abort();
+        try { localStorage.removeItem(cle); } catch (e) { /* stockage indisponible */ }
+        afficherPedantix(jour, contenu);
+      });
+      zone.appendChild(remise);
+    }
+  }
+
   /* ---------- Vidéos YouTube des participants ---------- */
   function trouverParticipant(nom) {
     var cle = String(nom || "").trim().toLowerCase();
@@ -3909,6 +4183,7 @@
     afficherTonneau(jour, contenu);
     afficherCanards(jour, contenu);
     afficherTusmo(jour, contenu);
+    afficherPedantix(jour, contenu);
     afficherVideos(contenu);
 
     document.documentElement.classList.add("fiche-ouverte"); // met le décor en pause (voir style.css)
@@ -3953,6 +4228,7 @@
     if (tonneauEnCours) tonneauEnCours(); // et terminer la partie de tonneau (le score est gardé)
     if (canardsEnCours) canardsEnCours(); // et arrêter l’animation de la pêche aux canards
     if (tusmoEnCours) tusmoEnCours(); // et retirer l’écoute du clavier du mot mystère
+    if (pedantixEnCours) pedantixEnCours(); // et annuler le chargement de Wikipédia
     document.getElementById("fiche-videos").textContent = ""; // arrête une vidéo en cours
     afficher();
     // le tableau est redessiné : on rend le focus à la case qu’on vient de fermer
@@ -3969,6 +4245,7 @@
     if (tonneauEnCours) tonneauEnCours();
     if (canardsEnCours) canardsEnCours();
     if (tusmoEnCours) tusmoEnCours();
+    if (pedantixEnCours) pedantixEnCours();
   });
 
   document.getElementById("fiche-fermer").addEventListener("click", fermerFiche);

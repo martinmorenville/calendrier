@@ -1820,3 +1820,102 @@ html.fiche-ouverte .grille *::after {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* mini-jeu Pedantix */
+.pedantix-compteur {
+  margin: 0 0 0.5rem;
+  font-weight: 700;
+  color: var(--nuit);
+}
+
+.pedantix-message {
+  min-height: 1.4em;
+  margin: 0 0 0.5rem;
+  font-weight: 700;
+  color: var(--rouge-sombre, #a01623);
+}
+
+.pedantix-form {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.7rem;
+}
+
+.pedantix-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.65rem 0.75rem;
+  border: 2px solid #b9c5d6;
+  border-radius: 7px;
+  color: var(--nuit);
+  font: inherit;
+}
+
+.pedantix-form input:focus {
+  outline: 3px solid rgba(46, 158, 98, 0.3);
+  border-color: #2e9e62;
+}
+
+.pedantix-form button,
+.pedantix-reessayer {
+  padding: 0.6rem 0.9rem;
+  border: 0;
+  border-radius: 7px;
+  background: #2e9e62;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pedantix-form button:disabled { opacity: 0.6; cursor: wait; }
+.pedantix-reessayer { margin-left: 0.5rem; }
+
+.pedantix-essais {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.8rem;
+  margin: 0 0 0.8rem;
+  padding-left: 1.2rem;
+  color: var(--nuit);
+  font-size: 0.9rem;
+}
+
+.pedantix-article-titre {
+  margin: 0.8rem 0 0.4rem;
+  color: var(--nuit);
+  font-family: "Barlow Condensed", "Arial Narrow", sans-serif;
+  font-size: 1.35rem;
+}
+
+.pedantix-article {
+  max-height: min(45vh, 360px);
+  overflow: auto;
+  padding: 0.8rem;
+  border: 1px solid #c6d1df;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--nuit);
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.pedantix-mot--cache {
+  border-radius: 2px;
+  background: #263b56;
+  color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.pedantix-resultat { margin-top: 0.8rem; }
+.pedantix-resultat a { font-weight: 700; }
+
+.pedantix-resultat[hidden],
+.pedantix-article[hidden] { display: none; }
+
+@media (max-width: 420px) {
+  .pedantix-form { flex-wrap: wrap; }
+  .pedantix-form input { flex-basis: 100%; }
+}

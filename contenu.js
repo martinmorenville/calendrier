@@ -271,6 +271,14 @@ const PARTICIPANTS = [
                                  acceptée (et compte comme un essai raté si ce n’est pas le mot).
               La partie est gardée dans le navigateur : fermer la fenêtre ou recharger la page ne permet
               pas de repartir de zéro.
+   - pedantix : (facultatif) un extrait Wikipédia masqué, façon Pedantix. Il faut proposer les mots
+                de l’extrait pour les révéler et deviner le titre de la page. Exemple :
+                  pedantix: { page: "Père Noël", base: 0, penalite: 1 }
+                · page     : titre de la page sur fr.wikipedia.org (à choisir pour le jour)
+                · base     : nombre de pompes de départ (0 par défaut)
+                · penalite : pompes ajoutées à chaque proposition (1 par défaut, proposition gagnante comprise)
+                · unite, uniteSingulier : (facultatifs) exercice et unités affichés, "pompes" / "pompe" par défaut
+                Une connexion est nécessaire pour charger l’extrait. Les propositions sont gardées dans le navigateur.
    - videos : (facultatif) les vidéos YouTube des participants, affichées sous le texte
               quand la case est ouverte. Exemple :
                 videos: [
@@ -403,7 +411,16 @@ const JOURS = {
           description: "Un traîneau est un véhicule muni de patins qui glisse sur la neige ou la glace. Il peut être tiré par des chiens, des chevaux ou des rennes. Le plus célèbre est évidemment celui du Père Noël, qui lui doit sa tournée mondiale en une seule nuit !",
           image: "images/traineau.jpg"
         } },
-  15: { titre: "Les burpees",        texte: "Débutant : 5 burpees, sans saut ni pompe.\nIntermédiaire : 8 burpees complets." },
+  15: { titre: "Pedantix !",
+        texte: "Devine la page Wikipédia ! Propose des mots pour les révéler dans l’extrait, puis trouve le titre de la page. Chaque proposition ajoute des pompes, même celle qui te fait gagner.\n\n" +
+               "La page et le nombre de pompes sont personnalisables dans le champ pedantix juste en dessous.",
+        pedantix: {
+          page: "Père Noël", // remplace par le titre de la page Wikipédia que tu choisis
+          base: 0,
+          penalite: 1,
+          unite: "pompes",
+          uniteSingulier: "pompe"
+        } },
   16: { titre: "Sortie footing",     texte: "Débutant : 5 fois (1 minute de course, 2 minutes de marche).\nIntermédiaire : 20 minutes de footing à un rythme où tu peux encore parler." },
   17: { titre: "L’équilibre",        texte: "Débutant : 20 secondes sur une jambe, un appui proche.\nIntermédiaire : 30 secondes sur chaque jambe, yeux fermés." },
   18: { titre: "Esprit d’équipe",    texte: "Propose à quelqu’un du groupe une sortie ou un défi ce week-end. Même 15 minutes de marche à deux, ça compte." },
