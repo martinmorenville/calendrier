@@ -397,19 +397,18 @@ const JOURS = {
     texte: "Pas de bla bla, pas de chi chi, 400m en moins d'une minute"
   },
   13: { titre: "A l'eau les sportifs",   texte: "Cette semaine défi de natation \n\n500m = 15 points\n750m = 18 points\n1000m = 20 points \n\n Et pour les gens sans piscine fixe, 5km de course à pied \n\n40min = 15 points\n37min = 18 points\n34min = 20 points" },
-  14: { titre: "Le mot mystère !",
-        texte: "Bienvenue dans le Tusmo du calendrier, mes petits sportifs ! Un mot mystère se cache derrière les cases : à toi de le deviner. Chaque lettre bien placée passe en vert, et chaque lettre présente dans le mot mais mal placée passe en jaune. La première lettre t'est offerte (on est gentil).\n\n" +
-               "Tu pars avec 100 secondes de russian twist. Tu as autant d'essais que tu veux, mais chaque essai raté t'en ajoute 15 de plus ! Alors réfléchis bien avant de valider...\n\n" +
-               "Russian twist : assis au sol, jambes pliées et talons légèrement décollés, buste incliné en arrière et dos droit. Fais pivoter ton buste d'un côté à l'autre en touchant le sol de chaque côté (avec un poids si tu veux corser l'affaire).",
+  14: { titre: "Un Motus musclé !",
+        texte: "Bienvenue dans le Motus du calendrier, mes petits sportifs ! Comme dans la célèbre émission, ton but est de deviner le mot caché, et je me demande bien ça peut être quoi dans ce calendrier du groupe SPORT (<-indice pas du tout subtil) et en plus c'est Noël avant l'heure, on t'offre la première !\n\n" +
+               "Tu pars avec 100 secondes de russian twist. Tu as autant d'essais que tu veux, mais chaque essai raté t'en ajoute 15 de plus ! Alors réfléchis bien avant de valider...\n\n",
         tusmo: {
-          mot: "Traîneau",
+          mot: "Aquaponey",
           mode: "tusmo",
           base: 100,
           penalite: 15,
           unite: "secondes de russian twist",
           uniteSingulier: "seconde de russian twist",
-          description: "Un traîneau est un véhicule muni de patins qui glisse sur la neige ou la glace. Il peut être tiré par des chiens, des chevaux ou des rennes. Le plus célèbre est évidemment celui du Père Noël, qui lui doit sa tournée mondiale en une seule nuit !",
-          image: "images/traineau.jpg"
+          description: "Des petits poneys dans l'eau.",
+          image: "images/aquaponey.png"
         } },
   15: { titre: "Pedantix !",
         texte: "Devine la page Wikipédia ! Propose des mots pour les révéler dans l’extrait, puis trouve le titre de la page. Chaque proposition ajoute des pompes, même celle qui te fait gagner.\n\n" +
