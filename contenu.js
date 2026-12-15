@@ -431,7 +431,7 @@ const JOURS = {
           unite: "squats",
           uniteSingulier: "squat"
         } },
-  16: { titre: "Sortie footing",     texte: "Débutant : 5 fois (1 minute de course, 2 minutes de marche).\nIntermédiaire : 20 minutes de footing à un rythme où tu peux encore parler." },
+  16: { titre: "A venir",     texte: "" },
   17: { titre: "L’équilibre",        texte: "Débutant : 20 secondes sur une jambe, un appui proche.\nIntermédiaire : 30 secondes sur chaque jambe, yeux fermés." },
   18: { titre: "Esprit d’équipe",    texte: "Propose à quelqu’un du groupe une sortie ou un défi ce week-end. Même 15 minutes de marche à deux, ça compte." },
   19: { titre: "Gainage latéral",    texte: "Débutant : 15 secondes de chaque côté, genou au sol.\nIntermédiaire : 30 secondes de chaque côté." },
