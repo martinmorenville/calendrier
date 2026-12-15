@@ -62,7 +62,7 @@ const PARTICIPANTS = [
   { nom: "Ny-Harena", points: 65,  image: "images/participant5.png" },
   { nom: "Edgar", points: 75,  image: "images/participant7.png" },
   { nom: "Mattéo", points: 35,  image: "images/participant8.png" },
-  { nom: "Martin", points: 120,  image: "images/participant6.png" },
+  { nom: "Martin", points: 120, image: "images/participant6.png", dev: true },
   { nom: "Zakari", points: 98,  image: "images/participant9.png" }
 ];
 

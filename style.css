@@ -478,6 +478,12 @@ body::before {
   margin: 0;
 }
 
+.zone-classement-principal {
+  display: grid;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
 .post-it {
   position: relative;
   margin-top: 1rem;
@@ -590,6 +596,26 @@ body::before {
   font-size: 1.3rem;
   font-weight: 800;
   line-height: 1;
+}
+
+.rang--dev {
+  width: auto;
+  min-width: 2.2rem;
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  background: #45edb0;
+  color: #073b32;
+  font-size: 0.95rem;
+  font-style: normal;
+  box-shadow: 0 0 12px rgba(69, 237, 176, 0.35);
+}
+
+.ligne--dev {
+  background: rgba(69, 237, 176, 0.12);
+}
+
+.ligne--dev::after {
+  display: none;
 }
 
 .ligne[data-podium="1"] .rang { background: var(--or); color: var(--encre); }

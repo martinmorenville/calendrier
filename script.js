@@ -287,14 +287,17 @@
   function afficherClassement() {
     var bloc = document.getElementById("bloc-classement");
     var liste = document.getElementById("classement");
+    var participantsClassement = LISTE.filter(function (participant) {
+      return !participant.dev;
+    });
     liste.textContent = "";
 
-    if (!LISTE.length) {
+    if (!participantsClassement.length) {
       bloc.hidden = true;
       return;
     }
 
-    var tries = LISTE.slice().sort(function (a, b) {
+    var tries = participantsClassement.slice().sort(function (a, b) {
       return (b.points || 0) - (a.points || 0) || String(a.nom).localeCompare(String(b.nom), "fr");
     });
     var maximum = Math.max(1, tries[0].points || 0);
@@ -334,6 +337,34 @@
       ligne.appendChild(total);
       liste.appendChild(ligne);
     });
+  }
+
+  function afficherDeveloppeur() {
+    var bloc = document.getElementById("bloc-dev");
+    var liste = document.getElementById("developpeur");
+    var developpeur = LISTE.find(function (participant) {
+      return participant.dev;
+    });
+    liste.textContent = "";
+    bloc.hidden = !developpeur;
+
+    if (!developpeur) return;
+
+    var ligne = document.createElement("li");
+    ligne.className = "ligne ligne--dev";
+
+    var badge = document.createElement("span");
+    badge.className = "rang rang--dev";
+    badge.textContent = "DEV";
+
+    var nom = document.createElement("span");
+    nom.className = "nom";
+    nom.textContent = developpeur.nomAffiche || developpeur.nom;
+
+    ligne.appendChild(badge);
+    ligne.appendChild(creerAvatar(developpeur, "avatar avatar--petit"));
+    ligne.appendChild(nom);
+    liste.appendChild(ligne);
   }
 
   /* ---------- Liste des participants (en bas du site) ---------- */
@@ -4409,6 +4440,7 @@
 
   lancerNeige();
   afficherClassement();
+  afficherDeveloppeur();
   afficherParticipants();
   afficher();
 })();
