@@ -412,11 +412,11 @@ const JOURS = {
           image: "images/aquaponey.png"
         } },
   15: { titre: "Pedantix sportif ! (5 points)",
-        texte: "Devine la page Wikipédia ! Propose des mots pour les révéler dans l’extrait, puis trouve le titre de la page. Chaque proposition ajoute 2 squats.\n\n",             
+        texte: "Devine la page Wikipédia ! Propose des mots pour les révéler dans l’extrait, puis trouve le titre de la page. Chaque proposition ajoute une squat.\n\n",             
         pedantix: {
           page: "Lancer de nain", // remplace par le titre de la page Wikipédia que tu choisis
           base: 0,
-          penalite: 2,
+          penalite: 1,
           unite: "squats",
           uniteSingulier: "squat"
         } },
