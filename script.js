@@ -4,6 +4,9 @@
   var MOIS_DECEMBRE = 11; // décembre pour l’objet Date (janvier = 0)
   var CLE_STOCKAGE = "avent-sport-" + CONFIG.annee;
   var LISTE = typeof PARTICIPANTS !== "undefined" ? PARTICIPANTS : [];
+  var CATEGORIES_SPECIALES = typeof CATEGORIES_HORS_CLASSEMENT !== "undefined"
+    ? CATEGORIES_HORS_CLASSEMENT
+    : [];
 
   var grille = document.getElementById("grille");
   var fiche = document.getElementById("fiche");
@@ -288,7 +291,9 @@
     var bloc = document.getElementById("bloc-classement");
     var liste = document.getElementById("classement");
     var participantsClassement = LISTE.filter(function (participant) {
-      return !participant.dev;
+      return !CATEGORIES_SPECIALES.some(function (categorie) {
+        return categorie.participant === participant.nom && categorie.horsClassement !== false;
+      });
     });
     liste.textContent = "";
 
@@ -339,32 +344,55 @@
     });
   }
 
-  function afficherDeveloppeur() {
-    var bloc = document.getElementById("bloc-dev");
-    var liste = document.getElementById("developpeur");
-    var developpeur = LISTE.find(function (participant) {
-      return participant.dev;
+  function afficherCategoriesSpeciales() {
+    var conteneur = document.getElementById("categories-speciales");
+    conteneur.textContent = "";
+
+    CATEGORIES_SPECIALES.forEach(function (categorie, index) {
+      var participant = LISTE.find(function (element) {
+        return element.nom === categorie.participant;
+      });
+      if (!participant) return;
+
+      var section = document.createElement("section");
+      section.className = "bloc";
+      section.setAttribute("aria-labelledby", "titre-categorie-" + index);
+
+      var titre = document.createElement("h2");
+      titre.id = "titre-categorie-" + index;
+      titre.textContent = categorie.titre;
+      section.appendChild(titre);
+
+      var liste = document.createElement("ul");
+      liste.className = "classement";
+
+      var ligne = document.createElement("li");
+      ligne.className = "ligne ligne--categorie";
+      ligne.style.backgroundColor = categorie.fond || "rgba(255, 255, 255, 0.08)";
+      if (categorie.couleurTexte) ligne.style.color = categorie.couleurTexte;
+
+      if (categorie.abreviation) {
+        var badge = document.createElement("span");
+        badge.className = "rang rang--categorie";
+        badge.textContent = categorie.abreviation;
+        if (categorie.fondBadge) badge.style.backgroundColor = categorie.fondBadge;
+        if (categorie.couleurBadge) badge.style.color = categorie.couleurBadge;
+        ligne.appendChild(badge);
+      } else {
+        ligne.classList.add("ligne--sans-badge");
+      }
+
+      ligne.appendChild(creerAvatar(participant, "avatar avatar--petit"));
+
+      var nom = document.createElement("span");
+      nom.className = "nom";
+      nom.textContent = participant.nom;
+      ligne.appendChild(nom);
+
+      liste.appendChild(ligne);
+      section.appendChild(liste);
+      conteneur.appendChild(section);
     });
-    liste.textContent = "";
-    bloc.hidden = !developpeur;
-
-    if (!developpeur) return;
-
-    var ligne = document.createElement("li");
-    ligne.className = "ligne ligne--dev";
-
-    var badge = document.createElement("span");
-    badge.className = "rang rang--dev";
-    badge.textContent = "DEV";
-
-    var nom = document.createElement("span");
-    nom.className = "nom";
-    nom.textContent = developpeur.nomAffiche || developpeur.nom;
-
-    ligne.appendChild(badge);
-    ligne.appendChild(creerAvatar(developpeur, "avatar avatar--petit"));
-    ligne.appendChild(nom);
-    liste.appendChild(ligne);
   }
 
   /* ---------- Liste des participants (en bas du site) ---------- */
@@ -4440,7 +4468,7 @@
 
   lancerNeige();
   afficherClassement();
-  afficherDeveloppeur();
+  afficherCategoriesSpeciales();
   afficherParticipants();
   afficher();
 })();

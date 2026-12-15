@@ -62,8 +62,19 @@ const PARTICIPANTS = [
   { nom: "Ny-Harena", points: 65,  image: "images/participant5.png" },
   { nom: "Edgar", points: 75,  image: "images/participant7.png" },
   { nom: "Mattéo", points: 35,  image: "images/participant8.png" },
-  { nom: "Martin", points: 120, image: "images/participant6.png", dev: true },
+  { nom: "Martin", points: 120, image: "images/participant6.png" },
   { nom: "Zakari", points: 98,  image: "images/participant9.png" }
+];
+
+/* Catégories affichées sous le classement.
+   participant : nom présent dans PARTICIPANTS
+   abreviation : (facultatif) badge affiché avant le nom
+   fond        : couleur de fond de la ligne
+   fondBadge   : (facultatif) couleur de fond du badge
+   horsClassement : (facultatif, false pour rester aussi dans le classement) */
+const CATEGORIES_HORS_CLASSEMENT = [
+  { titre: "Développeur", participant: "Martin", abreviation: "DEV", fond: "rgba(69, 237, 176, 0.12)", fondBadge: "#45edb0", couleurBadge: "#073b32" },
+  { titre: "Penseur", participant: "Matthys", fond: "#bd303f", couleurTexte: "#ffffff", horsClassement: false }
 ];
 
 /* =========================================================

@@ -484,6 +484,19 @@ body::before {
   min-width: 0;
 }
 
+.categories-speciales {
+  max-width: 1040px;
+  margin: 0 auto;
+  display: grid;
+  gap: 1.5rem;
+}
+
+.categories-speciales .bloc {
+  max-width: 720px;
+  width: 100%;
+  margin: 0;
+}
+
 .post-it {
   position: relative;
   margin-top: 1rem;
@@ -598,24 +611,26 @@ body::before {
   line-height: 1;
 }
 
-.rang--dev {
+.rang--categorie {
   width: auto;
   min-width: 2.2rem;
   padding: 0 0.45rem;
   border-radius: 999px;
-  background: #45edb0;
-  color: #073b32;
   font-size: 0.95rem;
   font-style: normal;
-  box-shadow: 0 0 12px rgba(69, 237, 176, 0.35);
 }
 
-.ligne--dev {
-  background: rgba(69, 237, 176, 0.12);
-}
-
-.ligne--dev::after {
+.ligne--categorie::after {
   display: none;
+}
+
+.ligne--sans-badge {
+  display: flex;
+}
+
+.ligne--sans-badge .nom {
+  flex: 1;
+  min-width: 0;
 }
 
 .ligne[data-podium="1"] .rang { background: var(--or); color: var(--encre); }
