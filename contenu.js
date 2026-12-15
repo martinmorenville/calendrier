@@ -56,14 +56,14 @@ const CONFIG = {
 
 const PARTICIPANTS = [
   { nom: "Matthys", points: 100, image: "images/participant1.png" },
-  { nom: "Lilian", points: 115,  image: "images/participant2.png" },
-  { nom: "Naël", points: 120,  image: "images/participant3.png" },
-  { nom: "Mathias", points: 118,  image: "images/participant4.png" },
+  { nom: "Lilian", points: 145,  image: "images/participant2.png" },
+  { nom: "Naël", points: 150,  image: "images/participant3.png" },
+  { nom: "Mathias", points: 123,  image: "images/participant4.png" },
   { nom: "Ny-Harena", points: 65,  image: "images/participant5.png" },
   { nom: "Edgar", points: 75,  image: "images/participant7.png" },
   { nom: "Mattéo", points: 35,  image: "images/participant8.png" },
   { nom: "Martin", points: 120, image: "images/participant6.png" },
-  { nom: "Zakari", points: 98,  image: "images/participant9.png" }
+  { nom: "Zakari", points: 103,  image: "images/participant9.png" }
 ];
 
 /* Catégories affichées sous le classement.
