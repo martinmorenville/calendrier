@@ -465,8 +465,8 @@ const JOURS = {
           uniteSingulier: "squat"
         } },
   16: { titre: "Le sudoku sportif !",
-        texte: "Un peu de logique aujourd'hui avec un bon vieux sudoku, mes petits sportifs ! Remplis la grille pour que chaque ligne, chaque colonne et chaque carré de 3×3 contiennent tous les chiffres de 1 à 9, sans doublon.\n\n" +
-               "Tu pars avec 10 pompes, et chaque erreur t'en ajoute 5 ! Les bons chiffres sont verrouillés, les mauvais s'affichent en rouge : efface-les et réessaie (mais l'erreur, elle, est déjà comptée...). Astuce : le mode Notes (le crayon) te permet de noter les chiffres possibles dans une case sans prendre de risque.\n\n",
+        texte: "Un peu de logique aujourd'hui avec un sudoku, mes petits sportifs ! Remplis la grille pour que chaque ligne, chaque colonne et chaque carré de 3×3 contiennent tous les chiffres de 1 à 9, sans doublon.\n\n" +
+               "Tu pars avec 10 pompes, et chaque erreur t'en ajoute 4 ! Les bons chiffres sont verrouillés, les mauvais s'affichent en rouge : efface-les et réessaie (mais l'erreur, elle, est déjà comptée...). Astuce : le mode Notes (le crayon) te permet de noter les chiffres possibles dans une case sans prendre de risque.\n\n Si le sudoku est trop difficile (la honte pour des futurs ingérieurs), tu peux juste faire 30 burpees.\n\n",
         sudoku: {
           grille: [
             "..69.....",
@@ -480,7 +480,7 @@ const JOURS = {
             "..3.5.7.."
           ],
           base: 10,
-          penalite: 5,
+          penalite: 4,
           unite: "pompes",
           uniteSingulier: "pompe"
         } },
