@@ -291,6 +291,39 @@ const CATEGORIES_HORS_CLASSEMENT = [
                 · penalite : pompes ajoutées à chaque proposition (1 par défaut, proposition gagnante comprise)
                 · unite, uniteSingulier : (facultatifs) exercice et unités affichés, "pompes" / "pompe" par défaut
                 Une connexion est nécessaire pour charger l’extrait. Les propositions sont gardées dans le navigateur.
+   - sudoku : (facultatif) un sudoku jouable dans la fenêtre de la case. Chaque ligne, chaque colonne et
+              chaque carré de 3×3 doivent contenir une seule fois les chiffres de 1 à 9. Chaque chiffre
+              posé est vérifié tout de suite : un mauvais chiffre apparaît en rouge et compte comme une
+              erreur ; les bons chiffres sont verrouillés. Un mode « Notes » permet de noter au crayon les
+              chiffres possibles. Exemple :
+                sudoku: {
+                  grille: [
+                    "..69.....",
+                    "..18..3..",
+                    "..5..461.",
+                    "2..7..4..",
+                    "3....9..7",
+                    ".......96",
+                    "8..4..1..",
+                    ".........",
+                    "..3.5.7.."
+                  ],
+                  base: 10,
+                  penalite: 5
+                }
+              ici : on part de 10 pompes et chaque erreur en ajoute 5.
+              · grille   : la grille de départ, 9 lignes de 9 caractères : un chiffre de 1 à 9 pour un
+                           indice, un « . » (ou un 0) pour une case vide. Une seule chaîne de 81
+                           caractères marche aussi. La grille doit avoir UNE SEULE solution, sinon les
+                           « erreurs » ne sont pas fiables (une grille sans solution affiche un message
+                           d’erreur au lieu du jeu).
+              · base     : le nombre de départ (10 par défaut)
+              · penalite : ce que coûte chaque erreur (5 par défaut). Une erreur = un chiffre faux posé
+                           dans une case (même si on le corrige juste après).
+              · unite, uniteSingulier : (facultatifs) exercice et unités affichés, "pompes" / "pompe"
+                           par défaut
+              Si tu changes la grille, les anciennes parties enregistrées sont ignorées. La partie est gardée
+              dans le navigateur : fermer la fenêtre ou recharger la page ne remet pas les erreurs à zéro.
    - videos : (facultatif) les vidéos YouTube des participants, affichées sous le texte
               quand la case est ouverte. Exemple :
                 videos: [
@@ -431,7 +464,26 @@ const JOURS = {
           unite: "squats",
           uniteSingulier: "squat"
         } },
-  16: { titre: "A venir",     texte: "" },
+  16: { titre: "Le sudoku sportif !",
+        texte: "Un peu de logique aujourd'hui avec un bon vieux sudoku, mes petits sportifs ! Remplis la grille pour que chaque ligne, chaque colonne et chaque carré de 3×3 contiennent tous les chiffres de 1 à 9, sans doublon.\n\n" +
+               "Tu pars avec 10 pompes, et chaque erreur t'en ajoute 5 ! Les bons chiffres sont verrouillés, les mauvais s'affichent en rouge : efface-les et réessaie (mais l'erreur, elle, est déjà comptée...). Astuce : le mode Notes (le crayon) te permet de noter les chiffres possibles dans une case sans prendre de risque.\n\n",
+        sudoku: {
+          grille: [
+            "..69.....",
+            "..18..3..",
+            "..5..461.",
+            "2..7..4..",
+            "3....9..7",
+            ".......96",
+            "8..4..1..",
+            ".........",
+            "..3.5.7.."
+          ],
+          base: 10,
+          penalite: 5,
+          unite: "pompes",
+          uniteSingulier: "pompe"
+        } },
   17: { titre: "L’équilibre",        texte: "Débutant : 20 secondes sur une jambe, un appui proche.\nIntermédiaire : 30 secondes sur chaque jambe, yeux fermés." },
   18: { titre: "Esprit d’équipe",    texte: "Propose à quelqu’un du groupe une sortie ou un défi ce week-end. Même 15 minutes de marche à deux, ça compte." },
   19: { titre: "Gainage latéral",    texte: "Débutant : 15 secondes de chaque côté, genou au sol.\nIntermédiaire : 30 secondes de chaque côté." },

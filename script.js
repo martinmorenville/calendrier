@@ -19,6 +19,7 @@
   var canardsEnCours = null; // arrête l’animation de la pêche aux canards (si on ferme la fenêtre)
   var tusmoEnCours = null; // retire l’écoute du clavier du mot mystère (si on ferme la fenêtre)
   var pedantixEnCours = null; // annule le chargement de Wikipédia si on ferme la fenêtre
+  var sudokuEnCours = null; // retire l’écoute du clavier du sudoku (si on ferme la fenêtre)
 
   document.getElementById("titre").textContent = CONFIG.titre;
   document.getElementById("sous-titre").textContent = CONFIG.sousTitre;
@@ -4137,6 +4138,478 @@
     }
   }
 
+  /* ---------- Mini-jeu du sudoku ----------
+     Une grille de sudoku à remplir : chaque ligne, chaque colonne et chaque carré de 3×3 doivent
+     contenir une seule fois les chiffres de 1 à 9. Chaque chiffre posé est vérifié tout de suite :
+     un mauvais chiffre apparaît en rouge et compte comme une erreur (qui ajoute une pénalité). Les
+     bons chiffres sont verrouillés. Quand la grille est complète, la pénalité totale s’affiche.
+     Réglé dans contenu.js (champ « sudoku » d’un jour) : grille, base, penalite, unite,
+     uniteSingulier. La grille doit avoir UNE SEULE solution. La partie est gardée dans le navigateur :
+     fermer la fenêtre ou recharger la page ne remet pas les erreurs à zéro. */
+  function afficherSudoku(jour, contenu) {
+    var zone = document.getElementById("fiche-sudoku");
+    zone.textContent = "";
+    if (sudokuEnCours) sudokuEnCours();
+    sudokuEnCours = null;
+    var config = contenu.sudoku;
+    zone.hidden = !config;
+    if (!config) return;
+
+    function messageErreur(texte) {
+      var p = document.createElement("p");
+      p.className = "dino-aide";
+      p.textContent = texte;
+      zone.appendChild(p);
+    }
+
+    /* --- la grille de départ : 9 lignes de 9 caractères (chiffres, « . » ou « 0 » pour une case vide) --- */
+    var source = Array.isArray(config.grille) ? config.grille.join("") : String(config.grille || "");
+    var caracteres = source.replace(/[\s|,;]/g, "").split("");
+    if (caracteres.length !== 81) {
+      messageErreur("La grille du sudoku doit contenir 81 cases (9 lignes de 9). Il y en a " + caracteres.length + ".");
+      return;
+    }
+    var depart = caracteres.map(function (c) { return /[1-9]/.test(c) ? Number(c) : 0; });
+    var signature = (function () { // sert à ignorer une ancienne partie si la grille est changée
+      var h = 5381;
+      for (var k = 0; k < 81; k++) h = ((h << 5) + h + depart[k]) | 0;
+      return h >>> 0;
+    })();
+
+    /* --- le solveur : trouve la solution (et vérifie qu’elle est unique) --- */
+    function resoudre(grille) {
+      var cases = grille.slice();
+      var lignes = [], colonnes = [], carres = [], i;
+      for (i = 0; i < 9; i++) { lignes[i] = 0; colonnes[i] = 0; carres[i] = 0; }
+      function carre(idx) { return Math.floor(idx / 27) * 3 + Math.floor((idx % 9) / 3); }
+      for (i = 0; i < 81; i++) {
+        if (!cases[i]) continue;
+        var bit = 1 << cases[i];
+        var r = Math.floor(i / 9), c = i % 9, q = carre(i);
+        if ((lignes[r] & bit) || (colonnes[c] & bit) || (carres[q] & bit)) return { solution: null, nb: 0 };
+        lignes[r] |= bit; colonnes[c] |= bit; carres[q] |= bit;
+      }
+      var nb = 0, solution = null;
+      function chercher() {
+        if (nb >= 2) return;
+        var meilleure = -1, meilleursCandidats = 0, minimum = 10;
+        for (var j = 0; j < 81; j++) {
+          if (cases[j]) continue;
+          var candidats = ~(lignes[Math.floor(j / 9)] | colonnes[j % 9] | carres[carre(j)]) & 0x3FE;
+          var compte = 0;
+          for (var v = 1; v <= 9; v++) if (candidats & (1 << v)) compte++;
+          if (compte === 0) return;
+          if (compte < minimum) { minimum = compte; meilleure = j; meilleursCandidats = candidats; }
+        }
+        if (meilleure < 0) {
+          nb++;
+          if (nb === 1) solution = cases.slice();
+          return;
+        }
+        var rr = Math.floor(meilleure / 9), cc = meilleure % 9, qq = carre(meilleure);
+        for (var w = 1; w <= 9; w++) {
+          if (!(meilleursCandidats & (1 << w))) continue;
+          var b = 1 << w;
+          cases[meilleure] = w; lignes[rr] |= b; colonnes[cc] |= b; carres[qq] |= b;
+          chercher();
+          cases[meilleure] = 0; lignes[rr] &= ~b; colonnes[cc] &= ~b; carres[qq] &= ~b;
+        }
+      }
+      chercher();
+      return { solution: solution, nb: nb };
+    }
+
+    var resolution = resoudre(depart);
+    if (!resolution.solution) {
+      messageErreur("Cette grille de sudoku n’a pas de solution : vérifie les chiffres dans contenu.js.");
+      return;
+    }
+    var solution = resolution.solution;
+    var solutionUnique = resolution.nb === 1;
+    if (!solutionUnique && window.console) console.warn("Sudoku du jour " + jour + " : la grille a plusieurs solutions, les « erreurs » sont comptées par rapport à l’une d’elles.");
+
+    /* --- réglages --- */
+    var base = Number(config.base);
+    if (!(base >= 0)) base = 10;
+    var penalite = Number(config.penalite);
+    if (!(penalite >= 0)) penalite = 5;
+    var unite = config.unite !== undefined ? String(config.unite) : "pompes";
+    var uniteSingulier = config.uniteSingulier !== undefined
+      ? String(config.uniteSingulier)
+      : (config.unite === undefined ? "pompe" : unite);
+    var cle = CLE_STOCKAGE + "-sudoku-" + jour;
+
+    var formatNombre = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
+    function quantite(nb) {
+      var mot = nb === 1 ? uniteSingulier : unite;
+      return formatNombre.format(nb) + (mot ? " " + mot : "");
+    }
+    function pluriel(nb, mot) { return nb + " " + mot + (nb > 1 ? "s" : ""); }
+
+    /* --- l’état de la partie --- */
+    var valeurs = depart.slice();   // chiffres affichés (indices + chiffres du joueur, justes ou faux)
+    var notes = [];                 // petites notes au crayon : une case = un « masque » de bits (bit n = chiffre n)
+    var erreurs = 0;
+    var i;
+    for (i = 0; i < 81; i++) notes[i] = 0;
+
+    var enregistre = lireListe(cle);
+    var valide = enregistre.length === 2 + 81 + 81 && enregistre.every(function (x) { return Number.isInteger(x) && x >= 0; }) &&
+      enregistre[0] === signature && enregistre[1] < 10000;
+    if (valide) {
+      erreurs = enregistre[1];
+      for (i = 0; i < 81; i++) {
+        var v = enregistre[2 + i], masque = enregistre[2 + 81 + i];
+        if (!depart[i] && v <= 9) valeurs[i] = v;
+        if (!depart[i] && !valeurs[i] && masque < 1024) notes[i] = masque & 0x3FE;
+      }
+    }
+
+    function fixe(idx) { return depart[idx] !== 0; }
+    function juste(idx) { return valeurs[idx] !== 0 && valeurs[idx] === solution[idx]; }
+    function faux(idx) { return valeurs[idx] !== 0 && valeurs[idx] !== solution[idx]; }
+    function verrouillee(idx) { return fixe(idx) || juste(idx); }
+    function fini() {
+      for (var k = 0; k < 81; k++) if (valeurs[k] !== solution[k]) return false;
+      return true;
+    }
+    function memeLigne(a, b) { return Math.floor(a / 9) === Math.floor(b / 9); }
+    function memeColonne(a, b) { return a % 9 === b % 9; }
+    function memeCarre(a, b) {
+      return Math.floor(a / 27) === Math.floor(b / 27) && Math.floor((a % 9) / 3) === Math.floor((b % 9) / 3);
+    }
+    function voisines(a, b) { return a !== b && (memeLigne(a, b) || memeColonne(a, b) || memeCarre(a, b)); }
+    function premiereAJouer() {
+      for (var k = 0; k < 81; k++) if (!verrouillee(k)) return k;
+      return -1;
+    }
+
+    var selection = premiereAJouer();
+    var modeNotes = false;
+    var termine = fini();
+    var total = function () { return base + erreurs * penalite; };
+
+    function sauvegarder() {
+      var liste = [signature, erreurs];
+      var k;
+      for (k = 0; k < 81; k++) liste.push(fixe(k) ? 0 : valeurs[k]);
+      for (k = 0; k < 81; k++) liste.push(fixe(k) ? 0 : notes[k]);
+      ecrireListe(cle, liste); // enregistré tout de suite : fermer la fenêtre ou recharger ne remet pas les erreurs à zéro
+    }
+
+    /* --- éléments de la fenêtre --- */
+    var aide = document.createElement("p");
+    aide.className = "dino-aide";
+    aide.textContent = "Touche une case, puis un chiffre. Chaque erreur ajoute " + quantite(penalite) + " (tu pars avec " + quantite(base) + ").";
+
+    var compteur = document.createElement("p");
+    compteur.className = "sdk-compteur";
+
+    var plateau = document.createElement("div");
+    plateau.className = "sdk-plateau";
+    plateau.setAttribute("role", "grid");
+    plateau.setAttribute("aria-label", "Grille de sudoku");
+
+    var message = document.createElement("p");
+    message.className = "sdk-message";
+    message.setAttribute("role", "status");
+
+    var chiffres = document.createElement("div");
+    chiffres.className = "sdk-chiffres";
+    var outils = document.createElement("div");
+    outils.className = "sdk-outils";
+
+    var resultat = document.createElement("div");
+    resultat.className = "sdk-resultat";
+    resultat.hidden = true;
+
+    var annonce = document.createElement("p"); // lu par les lecteurs d’écran seulement
+    annonce.className = "sdk-sr";
+    annonce.setAttribute("role", "status");
+
+    /* --- les 81 cases --- */
+    var boutonsCases = [];
+    for (i = 0; i < 81; i++) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "sdk-case";
+      b.dataset.i = i;
+      b.setAttribute("role", "gridcell");
+      var colonne = i % 9, ligne = Math.floor(i / 9);
+      b._base = "sdk-case" + (colonne % 3 === 2 && colonne < 8 ? " sdk-b-droite" : "") + (ligne % 3 === 2 && ligne < 8 ? " sdk-b-bas" : "");
+      var chiffre = document.createElement("span");
+      chiffre.className = "sdk-val";
+      b.appendChild(chiffre);
+      b._chiffre = chiffre;
+      b._notes = null;       // la grille des notes n’est créée que si on en a besoin
+      b._classe = "";
+      b._signature = "";
+      plateau.appendChild(b);
+      boutonsCases.push(b);
+    }
+
+    function creerNotes(bouton) {
+      var conteneur = document.createElement("span");
+      conteneur.className = "sdk-notes";
+      conteneur.setAttribute("aria-hidden", "true");
+      bouton._petits = [];
+      for (var n = 1; n <= 9; n++) {
+        var s = document.createElement("span");
+        conteneur.appendChild(s);
+        bouton._petits[n] = s;
+      }
+      bouton.appendChild(conteneur);
+      bouton._notes = conteneur;
+    }
+
+    function rafraichir() {
+      var valSel = selection >= 0 ? valeurs[selection] : 0;
+      for (var k = 0; k < 81; k++) {
+        var bouton = boutonsCases[k];
+        var classe = bouton._base;
+        if (fixe(k)) classe += " sdk-fixe"; else if (juste(k)) classe += " sdk-joueur"; else if (faux(k)) classe += " sdk-faux";
+        if (selection >= 0 && !termine) {
+          if (k === selection) classe += " sdk-sel";
+          else {
+            if (voisines(selection, k)) classe += " sdk-pair";
+            if (valSel && valeurs[k] === valSel) classe += " sdk-meme";
+          }
+        }
+        if (classe !== bouton._classe) { bouton.className = classe; bouton._classe = classe; }
+
+        var signatureCase = valeurs[k] + "|" + notes[k] + "|" + (faux(k) ? "f" : "");
+        if (signatureCase !== bouton._signature) {
+          bouton._signature = signatureCase;
+          bouton._chiffre.textContent = valeurs[k] ? valeurs[k] : "";
+          if (notes[k] && !valeurs[k]) {
+            if (!bouton._notes) creerNotes(bouton);
+            for (var n = 1; n <= 9; n++) bouton._petits[n].textContent = notes[k] & (1 << n) ? n : "";
+            bouton._notes.hidden = false;
+          } else if (bouton._notes) {
+            bouton._notes.hidden = true;
+          }
+          var position = "Ligne " + (Math.floor(k / 9) + 1) + ", colonne " + (k % 9 + 1) + " : ";
+          var etat = valeurs[k] ? valeurs[k] + (faux(k) ? ", faux" : "") : "vide";
+          if (!valeurs[k] && notes[k]) {
+            var liste = [];
+            for (var m = 1; m <= 9; m++) if (notes[k] & (1 << m)) liste.push(m);
+            etat = "vide, notes " + liste.join(" ");
+          }
+          bouton.setAttribute("aria-label", position + etat);
+        }
+      }
+      majChiffres();
+    }
+
+    /* --- le pavé de chiffres --- */
+    var boutonsChiffres = [];
+    for (var d = 1; d <= 9; d++) {
+      (function (valeur) {
+        var bc = document.createElement("button");
+        bc.type = "button";
+        bc.className = "sdk-chiffre";
+        bc.textContent = valeur;
+        bc.setAttribute("aria-label", "Chiffre " + valeur);
+        bc.addEventListener("click", function () { bc.blur(); mettre(valeur); });
+        chiffres.appendChild(bc);
+        boutonsChiffres[valeur] = bc;
+      })(d);
+    }
+
+    function majChiffres() { // un chiffre dont les 9 exemplaires sont placés est grisé
+      for (var v = 1; v <= 9; v++) {
+        var compte = 0;
+        for (var k = 0; k < 81; k++) if (valeurs[k] === v && solution[k] === v) compte++;
+        boutonsChiffres[v].disabled = compte >= 9;
+      }
+    }
+
+    var boutonNotes = document.createElement("button");
+    boutonNotes.type = "button";
+    boutonNotes.className = "sdk-outil";
+    boutonNotes.setAttribute("aria-pressed", "false");
+    var boutonEffacer = document.createElement("button");
+    boutonEffacer.type = "button";
+    boutonEffacer.className = "sdk-outil";
+    boutonEffacer.textContent = "⌫ Effacer";
+    outils.appendChild(boutonNotes);
+    outils.appendChild(boutonEffacer);
+
+    function majOutils() {
+      boutonNotes.textContent = "✎ Notes : " + (modeNotes ? "oui" : "non");
+      boutonNotes.setAttribute("aria-pressed", modeNotes ? "true" : "false");
+    }
+
+    /* --- actions --- */
+    function dire(texte) { message.textContent = texte || ""; }
+
+    function majCompteur() {
+      compteur.hidden = termine;
+      compteur.textContent = erreurs === 0
+        ? "Aucune erreur pour l’instant : " + quantite(base) + " à faire."
+        : pluriel(erreurs, "erreur") + " : " + quantite(total()) + " à faire pour l’instant.";
+    }
+
+    function selectionner(idx) {
+      if (termine || idx < 0 || idx > 80) return;
+      selection = idx;
+      dire("");
+      rafraichir();
+    }
+
+    function deplacer(dLigne, dColonne) {
+      if (termine) return;
+      if (selection < 0) { selectionner(0); return; }
+      var ligne = Math.min(8, Math.max(0, Math.floor(selection / 9) + dLigne));
+      var colonne = Math.min(8, Math.max(0, selection % 9 + dColonne));
+      selectionner(ligne * 9 + colonne);
+    }
+
+    function mettre(v) {
+      if (termine || selection < 0) return;
+      var idx = selection;
+      if (verrouillee(idx)) { dire("Cette case est déjà remplie."); return; }
+      if (modeNotes) {
+        if (valeurs[idx]) { dire("Efface d’abord le chiffre de cette case pour y mettre des notes."); return; }
+        notes[idx] ^= (1 << v);
+        dire("");
+        sauvegarder();
+        rafraichir();
+        return;
+      }
+      if (valeurs[idx] === v) return; // même mauvais chiffre : rien ne change
+      valeurs[idx] = v;
+      notes[idx] = 0;
+      if (v === solution[idx]) {
+        for (var k = 0; k < 81; k++) if (voisines(idx, k)) notes[k] &= ~(1 << v); // on retire ce chiffre des notes voisines
+        dire("");
+        annonce.textContent = "Bon chiffre.";
+      } else {
+        erreurs++;
+        dire("Ce n’est pas le bon chiffre : + " + quantite(penalite) + ".");
+        annonce.textContent = "Erreur. " + pluriel(erreurs, "erreur") + ".";
+      }
+      sauvegarder();
+      majCompteur();
+      if (fini()) { terminer(); } else { rafraichir(); }
+    }
+
+    function effacer() {
+      if (termine || selection < 0) return;
+      var idx = selection;
+      if (verrouillee(idx)) { dire("Un chiffre juste ne s’efface pas."); return; }
+      if (!valeurs[idx] && !notes[idx]) return;
+      valeurs[idx] = 0;
+      notes[idx] = 0;
+      dire("");
+      sauvegarder();
+      rafraichir();
+    }
+
+    function basculerNotes() {
+      modeNotes = !modeNotes;
+      majOutils();
+    }
+
+    function afficherResultat() {
+      resultat.textContent = "";
+      var montant = document.createElement("p");
+      montant.className = "piece-enjeu piece-enjeu--final";
+      montant.textContent = "À faire : " + quantite(total());
+      resultat.appendChild(montant);
+      var details = document.createElement("ol");
+      details.className = "de-historique";
+      var l1 = document.createElement("li");
+      l1.textContent = erreurs === 0 ? "Grille terminée sans la moindre erreur !" : "Grille terminée avec " + pluriel(erreurs, "erreur") + ".";
+      details.appendChild(l1);
+      if (erreurs) {
+        var l2 = document.createElement("li");
+        l2.textContent = "Calcul : " + formatNombre.format(base) + " + " + erreurs + " × " + formatNombre.format(penalite) + " = " + quantite(total());
+        details.appendChild(l2);
+      }
+      resultat.appendChild(details);
+      resultat.hidden = false;
+      annonce.textContent = "Bravo, la grille est terminée ! À faire : " + quantite(total()) + ".";
+    }
+
+    function terminer() {
+      termine = true;
+      brancher(false);
+      chiffres.hidden = true;
+      outils.hidden = true;
+      message.hidden = true;
+      aide.hidden = true;
+      majCompteur();
+      rafraichir();
+      afficherResultat();
+    }
+
+    /* --- commandes --- */
+    plateau.addEventListener("click", function (evenement) {
+      var cible = evenement.target.closest ? evenement.target.closest(".sdk-case") : null;
+      if (cible) selectionner(Number(cible.dataset.i));
+    });
+    boutonNotes.addEventListener("click", function () { boutonNotes.blur(); basculerNotes(); });
+    boutonEffacer.addEventListener("click", function () { boutonEffacer.blur(); effacer(); });
+
+    var ecouteur = false;
+    function surClavier(evenement) {
+      if (termine || evenement.ctrlKey || evenement.metaKey || evenement.altKey) return;
+      var touche = evenement.key;
+      if (/^[1-9]$/.test(touche)) { evenement.preventDefault(); mettre(Number(touche)); }
+      else if (touche === "Backspace" || touche === "Delete" || touche === "0") { evenement.preventDefault(); effacer(); }
+      else if (touche === "ArrowUp") { evenement.preventDefault(); deplacer(-1, 0); }
+      else if (touche === "ArrowDown") { evenement.preventDefault(); deplacer(1, 0); }
+      else if (touche === "ArrowLeft") { evenement.preventDefault(); deplacer(0, -1); }
+      else if (touche === "ArrowRight") { evenement.preventDefault(); deplacer(0, 1); }
+      else if (touche === "n" || touche === "N") { evenement.preventDefault(); basculerNotes(); }
+    }
+
+    function brancher(oui) {
+      if (oui && !ecouteur) document.addEventListener("keydown", surClavier);
+      else if (!oui && ecouteur) document.removeEventListener("keydown", surClavier);
+      ecouteur = oui;
+    }
+
+    /* --- mise en place --- */
+    zone.appendChild(aide);
+    zone.appendChild(compteur);
+    zone.appendChild(plateau);
+    zone.appendChild(message);
+    zone.appendChild(chiffres);
+    zone.appendChild(outils);
+    zone.appendChild(annonce);
+    zone.appendChild(resultat);
+
+    majOutils();
+    majCompteur();
+    rafraichir();
+    if (termine) {
+      terminer();
+    } else {
+      brancher(true);
+    }
+    sudokuEnCours = function () { brancher(false); }; // la fenêtre se ferme : on retire l’écoute du clavier (la partie est déjà enregistrée)
+
+    if (modeTest) {
+      window.__sudoku = { // sert aux tests automatiques
+        solution: solution, unique: solutionUnique,
+        valeurs: function () { return valeurs.slice(); },
+        erreurs: function () { return erreurs; }
+      };
+      var remise = document.createElement("button");
+      remise.type = "button";
+      remise.className = "de-reset";
+      remise.textContent = "Remettre le sudoku à zéro (mode test)";
+      remise.addEventListener("click", function () {
+        brancher(false);
+        try { localStorage.removeItem(cle); } catch (e) { /* stockage indisponible */ }
+        afficherSudoku(jour, contenu);
+      });
+      zone.appendChild(remise);
+    }
+  }
+
   /* ---------- Vidéos YouTube des participants ---------- */
   function trouverParticipant(nom) {
     var cle = String(nom || "").trim().toLowerCase();
@@ -4342,6 +4815,7 @@
     afficherCanards(jour, contenu);
     afficherTusmo(jour, contenu);
     afficherPedantix(jour, contenu);
+    afficherSudoku(jour, contenu);
     afficherVideos(contenu);
 
     document.documentElement.classList.add("fiche-ouverte"); // met le décor en pause (voir style.css)
@@ -4387,6 +4861,7 @@
     if (canardsEnCours) canardsEnCours(); // et arrêter l’animation de la pêche aux canards
     if (tusmoEnCours) tusmoEnCours(); // et retirer l’écoute du clavier du mot mystère
     if (pedantixEnCours) pedantixEnCours(); // et annuler le chargement de Wikipédia
+    if (sudokuEnCours) sudokuEnCours(); // et retirer l’écoute du clavier du sudoku
     document.getElementById("fiche-videos").textContent = ""; // arrête une vidéo en cours
     afficher();
     // le tableau est redessiné : on rend le focus à la case qu’on vient de fermer
@@ -4404,6 +4879,7 @@
     if (canardsEnCours) canardsEnCours();
     if (tusmoEnCours) tusmoEnCours();
     if (pedantixEnCours) pedantixEnCours();
+    if (sudokuEnCours) sudokuEnCours();
   });
 
   document.getElementById("fiche-fermer").addEventListener("click", fermerFiche);
