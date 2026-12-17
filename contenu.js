@@ -507,7 +507,7 @@ const JOURS = {
           uniteSingulier: "pompe"
         } },
   17: { titre: "Échec et mat ! (10 points)",
-        texte: "Ho ! Ho ! Ho ! Aujourd'hui, on range les baskets deux minutes et on sort l'échiquier ! Les blancs jouent et font mat en 3 coups, quoi que fasse l'adversaire. Le niveau est très difficile : la bonne idée est un coup tout à fait silencieux, alors réfléchis bien avant de toucher une pièce.\n\n" +
+        texte: "Aujourd'hui on sort l'échiquier, alors sera tu capable de trouver l'échec et mat sur ce problème ou restera tu un 300 elo comme matthys !\n\n" +
                "Tu pars avec 1 minute de gainage, et chaque mauvais coup t'ajoute 30 secondes. Un coup refusé est remis en place, mais l'erreur, elle, est déjà comptée... Touche une pièce, puis la case où l'envoyer. Planche sur les genoux autorisée si besoin.",
         echecs: { fen: "4r2k/3r1pRp/1pQpp3/8/7B/4P1b1/PPP2PPP/1K3N2 w - -", matEn: 3, base: 90, penalite: 30, libelle: "de gainage" } },
   18: { titre: "Esprit d’équipe",    texte: "Propose à quelqu’un du groupe une sortie ou un défi ce week-end. Même 15 minutes de marche à deux, ça compte." },

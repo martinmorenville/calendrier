@@ -4956,9 +4956,6 @@
     /* --- éléments de la fenêtre --- */
     var aide = document.createElement("p");
     aide.className = "dino-aide";
-    aide.textContent = "Les " + nomCote + " jouent et font mat en " + nbCoups + " coup" + (nbCoups > 1 ? "s" : "") +
-      ". Touche une pièce, puis la case où l’envoyer. Chaque mauvais coup ajoute " + quantite(penalite) +
-      " (tu pars avec " + quantite(base) + ").";
 
     var compteur = document.createElement("p");
     compteur.className = "sdk-compteur";
@@ -5046,7 +5043,7 @@
       var texte = erreurs === 0
         ? "Aucune erreur pour l’instant : " + quantite(base) + " à faire."
         : pluriel(erreurs, "erreur") + " : " + quantite(base + erreurs * penalite) + " à faire pour l’instant.";
-      compteur.textContent = "Mat en " + enCours + " coup" + (enCours > 1 ? "s" : "") + " · " + texte;
+      compteur.textContent = texte;
     }
 
     function afficherResultat() {
