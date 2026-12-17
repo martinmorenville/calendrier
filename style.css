@@ -2129,3 +2129,115 @@ html.fiche-ouverte .grille *::after {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+/* mini-jeu du problème d'échecs */
+.ech-plateau {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
+  width: 100%;
+  max-width: 400px;
+  aspect-ratio: 1;
+  margin: 0 auto;
+  border: 3px solid #2d4263;
+  border-radius: 4px;
+  background: #fff;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.ech-case {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: #2a3d5c;
+  font-family: "Barlow", system-ui, sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ech-claire { background: #e6eef7; }
+.ech-sombre { background: #7c9cc0; }
+
+.ech-case::before,
+.ech-case::after {
+  position: absolute;
+  font-size: 0.55rem;
+  font-size: 2.8cqw;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+.ech-case[data-lig]::before { content: attr(data-lig); top: 3px; left: 3px; }
+.ech-case[data-col]::after { content: attr(data-col); right: 3px; bottom: 3px; }
+.ech-claire::before, .ech-claire::after { color: #5b7ea6; }
+.ech-sombre::before, .ech-sombre::after { color: #e6eef7; }
+
+.ech-piece {
+  position: relative;
+  z-index: 1;
+  font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", "Apple Symbols", "DejaVu Sans", "Arial Unicode MS", sans-serif;
+  font-size: 2.4rem;
+  font-size: 9.6cqw;
+  font-weight: 400;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.ech-blanc {
+  color: #fff;
+  text-shadow: -1px -1px 0 #0b1d3a, 1px -1px 0 #0b1d3a, -1px 1px 0 #0b1d3a, 1px 1px 0 #0b1d3a, 0 1px 3px rgba(11, 29, 58, 0.5);
+}
+
+.ech-noir {
+  color: #0b1d3a;
+  text-shadow: 0 0 1px rgba(255, 255, 255, 0.5);
+}
+
+.ech-dernier { box-shadow: inset 0 0 0 100px rgba(255, 204, 77, 0.38); }
+.ech-sel { box-shadow: inset 0 0 0 100px rgba(255, 204, 77, 0.75); }
+.ech-echec { background-image: radial-gradient(circle at center, rgba(217, 52, 74, 0.95) 0, rgba(217, 52, 74, 0.55) 45%, rgba(217, 52, 74, 0) 75%); }
+.ech-faux { box-shadow: inset 0 0 0 100px rgba(217, 52, 74, 0.55); }
+
+.ech-cible { background-image: radial-gradient(circle at center, rgba(11, 29, 58, 0.3) 0, rgba(11, 29, 58, 0.3) 15%, transparent 16%); }
+.ech-cible-prise { background-image: radial-gradient(circle at center, transparent 0, transparent 58%, rgba(11, 29, 58, 0.32) 60%, rgba(11, 29, 58, 0.32) 74%, transparent 76%); }
+
+.ech-secoue { animation: ech-secoue 0.4s ease; }
+
+@keyframes ech-secoue {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px); }
+  40% { transform: translateX(7px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(5px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ech-secoue { animation: none; }
+}
+
+.ech-promo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+  max-width: 400px;
+  margin: 0.6rem auto 0;
+  font-weight: 700;
+  color: var(--nuit);
+}
+
+.ech-promo[hidden] { display: none; }
+.ech-promo .sdk-outil { flex: 0 1 auto; padding: 0 0.9rem; height: 40px; }

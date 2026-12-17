@@ -20,6 +20,7 @@
   var tusmoEnCours = null; // retire l’écoute du clavier du mot mystère (si on ferme la fenêtre)
   var pedantixEnCours = null; // annule le chargement de Wikipédia si on ferme la fenêtre
   var sudokuEnCours = null; // retire l’écoute du clavier du sudoku (si on ferme la fenêtre)
+  var echecsEnCours = null; // coupe les minuteurs du problème d’échecs (si on ferme la fenêtre)
 
   document.getElementById("titre").textContent = CONFIG.titre;
   document.getElementById("sous-titre").textContent = CONFIG.sousTitre;
@@ -4610,6 +4611,622 @@
     }
   }
 
+  /* ---------- Mini-jeu : le problème d’échecs ----------
+     Une position d’échecs, un mat forcé à trouver en N coups. Le joueur joue le camp qui a le trait
+     (touche une pièce, puis sa case d’arrivée) ; l’ordinateur répond tout seul avec la meilleure défense.
+     Chaque coup qui ne mène pas au mat forcé est refusé, remis en place, et ajoute une pénalité.
+     Tout coup qui gagne autant (ou plus vite) est accepté : il n’y a pas qu’une seule solution « officielle ».
+     Réglé dans contenu.js (champ « echecs » d’un jour) : fen, matEn, base, penalite, libelle.
+     La partie est gardée dans le navigateur : fermer la fenêtre ou recharger la page ne remet ni la
+     position ni les erreurs à zéro. */
+  var Echecs = (function () {
+    var CAVALIER = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+    var ROI = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+    var DIAG = [[-1,-1],[-1,1],[1,-1],[1,1]];
+    var DROIT = [[-1,0],[1,0],[0,-1],[0,1]];
+
+    function couleur(p) { return p === "" ? "" : (p === p.toUpperCase() ? "w" : "b"); }
+    function caseNom(i) { return "abcdefgh".charAt(i & 7) + (8 - (i >> 3)); }
+    function caseIndex(nom) { return (8 - Number(nom.charAt(1))) * 8 + "abcdefgh".indexOf(nom.charAt(0)); }
+    function autre(c) { return c === "w" ? "b" : "w"; }
+
+    function depuisFEN(fen) {
+      var parts = fen.trim().split(/\s+/);
+      var b = [], i, c;
+      parts[0].split("/").forEach(function (ligne) {
+        for (i = 0; i < ligne.length; i++) {
+          c = ligne.charAt(i);
+          if (/[1-8]/.test(c)) { for (var k = 0; k < Number(c); k++) b.push(""); } else b.push(c);
+        }
+      });
+      if (b.length !== 64 || b.indexOf("K") < 0 || b.indexOf("k") < 0) throw new Error("FEN invalide");
+      return { b: b, t: parts[1] === "b" ? "b" : "w", c: parts[2] && parts[2] !== "-" ? parts[2] : "",
+               ep: parts[3] && parts[3] !== "-" ? caseIndex(parts[3]) : -1 };
+    }
+
+    function attaquee(pos, cible, par) { // la case « cible » est-elle attaquée par la couleur « par » ?
+      var b = pos.b, r = cible >> 3, f = cible & 7, k, d, rr, ff, p;
+      var pion = par === "w" ? "P" : "p";
+      var rp = par === "w" ? r + 1 : r - 1;
+      if (rp >= 0 && rp < 8) {
+        if (f > 0 && b[rp * 8 + f - 1] === pion) return true;
+        if (f < 7 && b[rp * 8 + f + 1] === pion) return true;
+      }
+      var cav = par === "w" ? "N" : "n", roi = par === "w" ? "K" : "k";
+      for (k = 0; k < 8; k++) {
+        rr = r + CAVALIER[k][0]; ff = f + CAVALIER[k][1];
+        if (rr >= 0 && rr < 8 && ff >= 0 && ff < 8 && b[rr * 8 + ff] === cav) return true;
+        rr = r + ROI[k][0]; ff = f + ROI[k][1];
+        if (rr >= 0 && rr < 8 && ff >= 0 && ff < 8 && b[rr * 8 + ff] === roi) return true;
+      }
+      var fou = par === "w" ? "B" : "b", tour = par === "w" ? "R" : "r", dame = par === "w" ? "Q" : "q";
+      for (d = 0; d < 4; d++) {
+        rr = r + DIAG[d][0]; ff = f + DIAG[d][1];
+        while (rr >= 0 && rr < 8 && ff >= 0 && ff < 8) {
+          p = b[rr * 8 + ff];
+          if (p) { if (p === fou || p === dame) return true; break; }
+          rr += DIAG[d][0]; ff += DIAG[d][1];
+        }
+        rr = r + DROIT[d][0]; ff = f + DROIT[d][1];
+        while (rr >= 0 && rr < 8 && ff >= 0 && ff < 8) {
+          p = b[rr * 8 + ff];
+          if (p) { if (p === tour || p === dame) return true; break; }
+          rr += DROIT[d][0]; ff += DROIT[d][1];
+        }
+      }
+      return false;
+    }
+
+    function roiDe(pos, coul) {
+      var r = coul === "w" ? "K" : "k";
+      for (var i = 0; i < 64; i++) if (pos.b[i] === r) return i;
+      return -1;
+    }
+    function enEchec(pos, coul) {
+      var c = coul || pos.t, k = roiDe(pos, c);
+      return k >= 0 && attaquee(pos, k, autre(c));
+    }
+
+    function pseudo(pos) {
+      var b = pos.b, t = pos.t, coups = [], i, p, r, f, k, rr, ff, d, cible, dir, depart, haut;
+      function ajouter(de, a, promo, drap) { coups.push({ de: de, a: a, promo: promo || "", drap: drap || "" }); }
+      function pionAvance(de, a) {
+        var ra = a >> 3;
+        if (ra === 0 || ra === 7) { ["q", "r", "b", "n"].forEach(function (x) { ajouter(de, a, x); }); }
+        else ajouter(de, a);
+      }
+      for (i = 0; i < 64; i++) {
+        p = b[i];
+        if (!p || couleur(p) !== t) continue;
+        r = i >> 3; f = i & 7;
+        var type = p.toLowerCase();
+        if (type === "p") {
+          dir = t === "w" ? -1 : 1; depart = t === "w" ? 6 : 1;
+          rr = r + dir;
+          if (rr >= 0 && rr < 8 && !b[rr * 8 + f]) {
+            pionAvance(i, rr * 8 + f);
+            if (r === depart && !b[(r + 2 * dir) * 8 + f]) ajouter(i, (r + 2 * dir) * 8 + f, "", "double");
+          }
+          for (d = -1; d <= 1; d += 2) {
+            ff = f + d;
+            if (rr < 0 || rr > 7 || ff < 0 || ff > 7) continue;
+            cible = rr * 8 + ff;
+            if (b[cible] && couleur(b[cible]) !== t) pionAvance(i, cible);
+            else if (cible === pos.ep && !b[cible]) ajouter(i, cible, "", "ep");
+          }
+        } else if (type === "n" || type === "k") {
+          var tab = type === "n" ? CAVALIER : ROI;
+          for (k = 0; k < 8; k++) {
+            rr = r + tab[k][0]; ff = f + tab[k][1];
+            if (rr < 0 || rr > 7 || ff < 0 || ff > 7) continue;
+            cible = rr * 8 + ff;
+            if (!b[cible] || couleur(b[cible]) !== t) ajouter(i, cible);
+          }
+          if (type === "k") {
+            haut = t === "w" ? 7 : 0;
+            if (i === haut * 8 + 4 && !attaquee(pos, i, autre(t))) {
+              var pc = t === "w" ? "K" : "k", gc = t === "w" ? "Q" : "q", tr = t === "w" ? "R" : "r";
+              if (pos.c.indexOf(pc) >= 0 && b[haut * 8 + 7] === tr && !b[haut * 8 + 5] && !b[haut * 8 + 6] &&
+                  !attaquee(pos, haut * 8 + 5, autre(t)) && !attaquee(pos, haut * 8 + 6, autre(t))) ajouter(i, haut * 8 + 6, "", "petit");
+              if (pos.c.indexOf(gc) >= 0 && b[haut * 8] === tr && !b[haut * 8 + 1] && !b[haut * 8 + 2] && !b[haut * 8 + 3] &&
+                  !attaquee(pos, haut * 8 + 3, autre(t)) && !attaquee(pos, haut * 8 + 2, autre(t))) ajouter(i, haut * 8 + 2, "", "grand");
+            }
+          }
+        } else {
+          var dirs = type === "b" ? DIAG : (type === "r" ? DROIT : DIAG.concat(DROIT));
+          for (d = 0; d < dirs.length; d++) {
+            rr = r + dirs[d][0]; ff = f + dirs[d][1];
+            while (rr >= 0 && rr < 8 && ff >= 0 && ff < 8) {
+              cible = rr * 8 + ff;
+              if (b[cible]) { if (couleur(b[cible]) !== t) ajouter(i, cible); break; }
+              ajouter(i, cible);
+              rr += dirs[d][0]; ff += dirs[d][1];
+            }
+          }
+        }
+      }
+      return coups;
+    }
+
+    function jouerBrut(pos, m) {
+      var b = pos.b.slice(), p = b[m.de], t = pos.t, c = pos.c, ep = -1;
+      b[m.de] = "";
+      if (m.drap === "ep") b[(m.de >> 3) * 8 + (m.a & 7)] = "";
+      if (m.drap === "petit") { b[m.a - 1] = b[m.a + 1]; b[m.a + 1] = ""; }
+      if (m.drap === "grand") { b[m.a + 1] = b[m.a - 2]; b[m.a - 2] = ""; }
+      b[m.a] = m.promo ? (t === "w" ? m.promo.toUpperCase() : m.promo) : p;
+      if (m.drap === "double") ep = (m.de + m.a) >> 1;
+      if (c) {
+        var rm = function (x) { c = c.replace(x, ""); };
+        if (p === "K") { rm("K"); rm("Q"); } else if (p === "k") { rm("k"); rm("q"); }
+        if (m.de === 63 || m.a === 63) rm("K");
+        if (m.de === 56 || m.a === 56) rm("Q");
+        if (m.de === 7 || m.a === 7) rm("k");
+        if (m.de === 0 || m.a === 0) rm("q");
+      }
+      return { b: b, t: autre(t), c: c, ep: ep };
+    }
+
+    function coupsLegaux(pos) {
+      var res = [], liste = pseudo(pos), t = pos.t;
+      for (var i = 0; i < liste.length; i++) {
+        var suite = jouerBrut(pos, liste[i]);
+        if (!enEchec({ b: suite.b, t: t, c: "", ep: -1 }, t)) res.push(liste[i]);
+      }
+      return res;
+    }
+
+    function estMat(pos) { return enEchec(pos) && coupsLegaux(pos).length === 0; }
+
+    function san(pos, m) { // notation algébrique : Cf3, exd5, O-O, Dh5+…  (lettres des pièces en français)
+      var p = pos.b[m.de], type = p.toUpperCase(), s = "";
+      var lettres = { K: "R", Q: "D", R: "T", B: "F", N: "C" };
+      var capture = !!pos.b[m.a] || m.drap === "ep";
+      if (m.drap === "petit") s = "O-O";
+      else if (m.drap === "grand") s = "O-O-O";
+      else {
+        if (type !== "P") {
+          s += lettres[type];
+          var autres = coupsLegaux(pos).filter(function (x) { return x.a === m.a && x.de !== m.de && pos.b[x.de] === p; });
+          if (autres.length) {
+            var memeCol = autres.some(function (x) { return (x.de & 7) === (m.de & 7); });
+            var memeLig = autres.some(function (x) { return (x.de >> 3) === (m.de >> 3); });
+            if (!memeCol) s += caseNom(m.de).charAt(0); else if (!memeLig) s += caseNom(m.de).charAt(1); else s += caseNom(m.de);
+          }
+        } else if (capture) s += caseNom(m.de).charAt(0);
+        if (capture) s += "x";
+        s += caseNom(m.a);
+        if (m.promo) s += "=" + lettres[m.promo.toUpperCase()];
+      }
+      var suite = jouerBrut(pos, m);
+      if (enEchec(suite)) s += coupsLegaux(suite).length ? "+" : "#";
+      return s;
+    }
+
+    /* Mat en 1 : seuls les coups qui donnent échec sont essayés (beaucoup plus rapide) */
+    function matEn1(pos) {
+      var liste = pseudo(pos), t = pos.t, adv = autre(t), i, s, kA;
+      for (i = 0; i < liste.length; i++) {
+        s = jouerBrut(pos, liste[i]);
+        kA = roiDe(s, adv);
+        if (kA < 0 || !attaquee(s, kA, t)) continue;
+        if (enEchec({ b: s.b, t: t, c: "", ep: -1 }, t)) continue;
+        if (coupsLegaux(s).length === 0) return true;
+      }
+      return false;
+    }
+    /* Le camp qui a le trait peut-il forcer le mat en « n » coups (ou moins) ? */
+    function matEn(pos, n) {
+      if (n < 1) return false;
+      if (n === 1) return matEn1(pos);
+      var coups = coupsLegaux(pos);
+      for (var i = 0; i < coups.length; i++) if (matApres(pos, coups[i], n)) return true;
+      return false;
+    }
+    /* Après le coup m, le mat est-il forcé en « n » coups (m compris) ? */
+    function matApres(pos, m, n) {
+      var s = jouerBrut(pos, m), rep = coupsLegaux(s), i;
+      if (rep.length === 0) return enEchec(s);
+      if (n <= 1) return false;
+      for (i = 0; i < rep.length; i++) if (!matEn(jouerBrut(s, rep[i]), n - 1)) return false;
+      return true;
+    }
+    /* La meilleure défense (celle qui retarde le plus le mat) après le coup m, avec n coups de mat annoncés */
+    function meilleureDefense(pos, m, n) {
+      var s = jouerBrut(pos, m), rep = coupsLegaux(s), i, cible, q;
+      if (!rep.length) return null;
+      rep.sort(function (x, y) { return (s.b[y.a] ? 1 : 0) - (s.b[x.a] ? 1 : 0); }); // les prises d’abord
+      for (cible = n - 1; cible >= 1; cible--) {
+        for (i = 0; i < rep.length; i++) {
+          q = jouerBrut(s, rep[i]);
+          if (cible === 1 || !matEn(q, cible - 1)) return rep[i];
+        }
+      }
+      return rep[0];
+    }
+
+    return { depuisFEN: depuisFEN, coupsLegaux: coupsLegaux, jouer: jouerBrut, enEchec: enEchec, estMat: estMat,
+             san: san, caseNom: caseNom, couleur: couleur, roiDe: roiDe, matEn: matEn, matApres: matApres,
+             meilleureDefense: meilleureDefense };
+  })();
+
+  function afficherEchecs(jour, contenu) {
+    var zone = document.getElementById("fiche-echecs");
+    zone.textContent = "";
+    if (echecsEnCours) echecsEnCours();
+    echecsEnCours = null;
+    var config = contenu.echecs;
+    zone.hidden = !config;
+    if (!config) return;
+
+    function messageErreur(texte) {
+      var p = document.createElement("p");
+      p.className = "dino-aide";
+      p.textContent = texte;
+      zone.appendChild(p);
+    }
+
+    /* --- la position de départ --- */
+    var depart;
+    try { depart = Echecs.depuisFEN(String(config.fen || "")); }
+    catch (e) { messageErreur("La position (FEN) du problème d’échecs est invalide : vérifie contenu.js."); return; }
+    var nbCoups = Math.round(Number(config.matEn));
+    if (!(nbCoups >= 1)) nbCoups = 3;
+    if (nbCoups > 4) nbCoups = 4; // au-delà, le calcul serait trop long dans le navigateur
+    var cote = depart.t;
+    var nomCote = cote === "w" ? "blancs" : "noirs";
+    if (Echecs.enEchec(depart, cote === "w" ? "b" : "w") || !Echecs.matEn(depart, nbCoups)) {
+      messageErreur("Cette position n’a pas de mat forcé en " + nbCoups + " coups pour les " + nomCote + " : vérifie contenu.js.");
+      return;
+    }
+
+    /* --- réglages --- */
+    var base = Number(config.base);
+    if (!(base >= 0)) base = 60;
+    var penalite = Number(config.penalite);
+    if (!(penalite >= 0)) penalite = 30;
+    var libelle = config.libelle !== undefined ? String(config.libelle) : "de gainage";
+    var cle = CLE_STOCKAGE + "-echecs-" + jour;
+    var signature = (function () { // sert à ignorer une ancienne partie si la position est changée
+      var h = 5381, texte = String(config.fen) + "|" + nbCoups;
+      for (var k = 0; k < texte.length; k++) h = ((h << 5) + h + texte.charCodeAt(k)) | 0;
+      return h >>> 0;
+    })();
+
+    function duree(secondes) {
+      var s = Math.round(secondes), m = Math.floor(s / 60), r = s % 60;
+      if (m === 0) return s + " s";
+      return m + " min" + (r ? " " + (r < 10 ? "0" : "") + r + " s" : "");
+    }
+    function quantite(secondes) { return duree(secondes) + (libelle ? " " + libelle : ""); }
+    function pluriel(nb, mot) { return nb + " " + mot + (nb > 1 ? "s" : ""); }
+
+    /* --- l’état de la partie : la liste des coups joués, tous camps confondus --- */
+    var PROMOS = ["", "q", "r", "b", "n"];
+    function coder(m) { return m.de + m.a * 64 + PROMOS.indexOf(m.promo) * 4096; }
+    function trouverCoup(p, code) {
+      var de = code % 64, a = Math.floor(code / 64) % 64, promo = PROMOS[Math.floor(code / 4096)] || "";
+      var liste = Echecs.coupsLegaux(p);
+      for (var k = 0; k < liste.length; k++) if (liste[k].de === de && liste[k].a === a && liste[k].promo === promo) return liste[k];
+      return null;
+    }
+
+    var pos = depart;
+    var historique = [];    // coups (objets) joués depuis le départ
+    var sanListe = [];      // leur notation
+    var codes = [];         // leur codage (pour la sauvegarde)
+    var erreurs = 0;
+    var dernier = null;     // le dernier coup joué (pour le surligner)
+    var selection = -1;
+    var attente = false;    // vrai pendant que l’ordinateur répond
+    var termine = false;
+    var minuteur = null;
+    var minuteurFaux = null;
+    var fauxCases = [];
+
+    function jouerCoup(m) {
+      sanListe.push(Echecs.san(pos, m));
+      codes.push(coder(m));
+      historique.push(m);
+      pos = Echecs.jouer(pos, m);
+      dernier = m;
+    }
+    function coupsJoueurs() { // combien de coups le joueur a déjà joués
+      return Math.ceil(historique.length / 2);
+    }
+    function restants() { return nbCoups - coupsJoueurs(); }
+
+    function sauvegarder() {
+      ecrireListe(cle, [signature, erreurs].concat(codes));
+    }
+
+    var enregistre = lireListe(cle);
+    if (enregistre.length >= 2 && enregistre[0] === signature && Number.isInteger(enregistre[1]) && enregistre[1] >= 0 && enregistre[1] < 10000) {
+      var rejouable = true;
+      for (var i = 2; i < enregistre.length && rejouable; i++) {
+        var code = enregistre[i], mm = Number.isInteger(code) && code >= 0 ? trouverCoup(pos, code) : null;
+        if (!mm) { rejouable = false; break; }
+        jouerCoup(mm);
+      }
+      if (rejouable) erreurs = enregistre[1];
+      else { pos = depart; historique = []; sanListe = []; codes = []; dernier = null; erreurs = 0; }
+    }
+    termine = Echecs.estMat(pos);
+
+    /* --- éléments de la fenêtre --- */
+    var aide = document.createElement("p");
+    aide.className = "dino-aide";
+    aide.textContent = "Les " + nomCote + " jouent et font mat en " + nbCoups + " coup" + (nbCoups > 1 ? "s" : "") +
+      ". Touche une pièce, puis la case où l’envoyer. Chaque mauvais coup ajoute " + quantite(penalite) +
+      " (tu pars avec " + quantite(base) + ").";
+
+    var compteur = document.createElement("p");
+    compteur.className = "sdk-compteur";
+
+    var plateau = document.createElement("div");
+    plateau.className = "ech-plateau";
+    plateau.setAttribute("role", "grid");
+    plateau.setAttribute("aria-label", "Échiquier");
+
+    var message = document.createElement("p");
+    message.className = "sdk-message";
+    message.setAttribute("role", "status");
+
+    var choixPromo = document.createElement("div");
+    choixPromo.className = "ech-promo";
+    choixPromo.hidden = true;
+
+    var resultat = document.createElement("div");
+    resultat.className = "sdk-resultat";
+    resultat.hidden = true;
+
+    var annonce = document.createElement("p");
+    annonce.className = "sdk-sr";
+    annonce.setAttribute("role", "status");
+
+    /* --- les 64 cases (le joueur est toujours en bas) --- */
+    var GLYPHES = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
+    var NOMS = { k: "roi", q: "dame", r: "tour", b: "fou", n: "cavalier", p: "pion" };
+    var boutons = [];
+    var retourne = cote === "b";
+    for (var v = 0; v < 64; v++) {
+      var idx = retourne ? 63 - v : v;
+      var bouton = document.createElement("button");
+      bouton.type = "button";
+      bouton.dataset.i = idx;
+      bouton.setAttribute("role", "gridcell");
+      var ligne = idx >> 3, colonne = idx & 7;
+      bouton._base = "ech-case " + ((ligne + colonne) % 2 === 0 ? "ech-claire" : "ech-sombre");
+      if (v >= 56) bouton.dataset.col = "abcdefgh".charAt(colonne);
+      if (v % 8 === 0) bouton.dataset.lig = String(8 - ligne);
+      var piece = document.createElement("span");
+      piece.className = "ech-piece";
+      bouton.appendChild(piece);
+      bouton._piece = piece;
+      bouton._classe = "";
+      bouton._signature = "";
+      plateau.appendChild(bouton);
+      boutons[idx] = bouton;
+    }
+
+    function coupsDepuis(idx) {
+      return Echecs.coupsLegaux(pos).filter(function (m) { return m.de === idx; });
+    }
+
+    function rafraichir() {
+      var legaux = (!termine && !attente && selection >= 0) ? coupsDepuis(selection) : [];
+      var cibles = {};
+      legaux.forEach(function (m) { cibles[m.a] = true; });
+      var roiEnEchec = Echecs.enEchec(pos) ? Echecs.roiDe(pos, pos.t) : -1;
+      for (var k = 0; k < 64; k++) {
+        var b = boutons[k], p = pos.b[k];
+        var classe = b._base;
+        if (dernier && (k === dernier.de || k === dernier.a)) classe += " ech-dernier";
+        if (k === selection && !termine) classe += " ech-sel";
+        if (cibles[k]) classe += p ? " ech-cible-prise" : " ech-cible";
+        if (k === roiEnEchec) classe += " ech-echec";
+        if (fauxCases.indexOf(k) !== -1) classe += " ech-faux";
+        if (classe !== b._classe) { b.className = classe; b._classe = classe; }
+        var sig = p + "|" + (k === roiEnEchec ? "e" : "");
+        if (sig !== b._signature) {
+          b._signature = sig;
+          b._piece.textContent = p ? GLYPHES[p.toLowerCase()] + "\uFE0E" : "";
+          b._piece.className = "ech-piece" + (p ? (Echecs.couleur(p) === "w" ? " ech-blanc" : " ech-noir") : "");
+          var nom = Echecs.caseNom(k);
+          b.setAttribute("aria-label", nom + " : " + (p ? NOMS[p.toLowerCase()] + (Echecs.couleur(p) === "w" ? " blanc" : " noir") : "vide"));
+        }
+      }
+    }
+
+    function dire(texte) { message.textContent = texte || ""; }
+
+    function majCompteur() {
+      compteur.hidden = termine;
+      var enCours = restants();
+      var texte = erreurs === 0
+        ? "Aucune erreur pour l’instant : " + quantite(base) + " à faire."
+        : pluriel(erreurs, "erreur") + " : " + quantite(base + erreurs * penalite) + " à faire pour l’instant.";
+      compteur.textContent = "Mat en " + enCours + " coup" + (enCours > 1 ? "s" : "") + " · " + texte;
+    }
+
+    function afficherResultat() {
+      var total = base + erreurs * penalite;
+      resultat.textContent = "";
+      var montant = document.createElement("p");
+      montant.className = "piece-enjeu piece-enjeu--final";
+      montant.textContent = "À faire : " + quantite(total);
+      resultat.appendChild(montant);
+      var details = document.createElement("ol");
+      details.className = "de-historique";
+      var l1 = document.createElement("li");
+      l1.textContent = erreurs === 0 ? "Mat trouvé sans la moindre erreur !" : "Mat trouvé avec " + pluriel(erreurs, "erreur") + ".";
+      details.appendChild(l1);
+      if (erreurs) {
+        var l2 = document.createElement("li");
+        l2.textContent = "Calcul : " + base + " s + " + erreurs + " × " + penalite + " s = " + total + " s (" + duree(total) + ").";
+        details.appendChild(l2);
+      }
+      var l3 = document.createElement("li");
+      var partie = [], num = 1, trait = cote;
+      for (var q = 0; q < sanListe.length; q++) {
+        if (trait === "w") partie.push(num + ". " + sanListe[q]);
+        else { partie.push((q === 0 ? num + "… " : "") + sanListe[q]); num++; }
+        trait = trait === "w" ? "b" : "w";
+      }
+      partie = partie.join(" ");
+      l3.textContent = "La partie : " + partie;
+      details.appendChild(l3);
+      resultat.appendChild(details);
+      resultat.hidden = false;
+      annonce.textContent = "Échec et mat ! À faire : " + quantite(total) + ".";
+    }
+
+    function terminer() {
+      termine = true;
+      attente = false;
+      selection = -1;
+      choixPromo.hidden = true;
+      message.hidden = true;
+      aide.hidden = true;
+      majCompteur();
+      rafraichir();
+      afficherResultat();
+    }
+
+    function repondreOrdinateur() { // l’ordinateur joue la meilleure défense
+      attente = false;
+      if (termine) return;
+      var dernierJoue = historique[historique.length - 1];
+      var avant = historique.length >= 1 ? positionAvant(historique.length - 1) : depart;
+      var rep = Echecs.meilleureDefense(avant, dernierJoue, restants() + 1);
+      if (!rep) { return; }
+      jouerCoup(rep);
+      sauvegarder();
+      if (Echecs.estMat(pos)) { terminer(); return; }
+      majCompteur();
+      rafraichir();
+    }
+
+    function positionAvant(nb) { // la position après les nb premiers coups
+      var p = depart;
+      for (var k = 0; k < nb; k++) p = Echecs.jouer(p, historique[k]);
+      return p;
+    }
+
+    function planifierReponse(delai) {
+      attente = true;
+      rafraichir();
+      minuteur = setTimeout(function () { minuteur = null; repondreOrdinateur(); }, delai);
+    }
+
+    function coupFaux(m) {
+      erreurs++;
+      sauvegarder();
+      majCompteur();
+      selection = -1;
+      fauxCases = [m.de, m.a];
+      dire("Ce n’est pas le bon coup : + " + quantite(penalite) + ".");
+      annonce.textContent = "Mauvais coup. " + pluriel(erreurs, "erreur") + ".";
+      plateau.classList.remove("ech-secoue");
+      void plateau.offsetWidth; // relance l’animation
+      plateau.classList.add("ech-secoue");
+      rafraichir();
+      if (minuteurFaux) clearTimeout(minuteurFaux);
+      minuteurFaux = setTimeout(function () { minuteurFaux = null; fauxCases = []; rafraichir(); }, 900);
+    }
+
+    function tenter(m) {
+      if (termine || attente) return;
+      choixPromo.hidden = true;
+      var k = restants();
+      if (!Echecs.matApres(pos, m, k)) { coupFaux(m); return; }
+      dire("");
+      selection = -1;
+      jouerCoup(m);
+      sauvegarder();
+      if (Echecs.estMat(pos)) { terminer(); return; }
+      majCompteur();
+      planifierReponse(550);
+    }
+
+    function cliquer(idx) {
+      if (termine || attente) return;
+      var p = pos.b[idx];
+      var legaux = selection >= 0 ? coupsDepuis(selection).filter(function (m) { return m.a === idx; }) : [];
+      if (legaux.length) {
+        if (legaux.length > 1) { // promotion : on demande la pièce
+          proposerPromotion(legaux);
+          return;
+        }
+        tenter(legaux[0]);
+        return;
+      }
+      choixPromo.hidden = true;
+      if (p && Echecs.couleur(p) === pos.t) { selection = idx === selection ? -1 : idx; dire(""); }
+      else selection = -1;
+      rafraichir();
+    }
+
+    function proposerPromotion(legaux) {
+      choixPromo.textContent = "";
+      var titre = document.createElement("span");
+      titre.textContent = "Promouvoir en :";
+      choixPromo.appendChild(titre);
+      var noms = { q: "Dame", r: "Tour", b: "Fou", n: "Cavalier" };
+      legaux.forEach(function (m) {
+        var bp = document.createElement("button");
+        bp.type = "button";
+        bp.className = "sdk-outil";
+        bp.textContent = noms[m.promo];
+        bp.addEventListener("click", function () { bp.blur(); tenter(m); });
+        choixPromo.appendChild(bp);
+      });
+      choixPromo.hidden = false;
+    }
+
+    plateau.addEventListener("click", function (evenement) {
+      var cible = evenement.target.closest ? evenement.target.closest(".ech-case") : null;
+      if (cible) cliquer(Number(cible.dataset.i));
+    });
+
+    /* --- mise en place --- */
+    zone.appendChild(aide);
+    zone.appendChild(compteur);
+    zone.appendChild(plateau);
+    zone.appendChild(message);
+    zone.appendChild(choixPromo);
+    zone.appendChild(annonce);
+    zone.appendChild(resultat);
+
+    majCompteur();
+    rafraichir();
+    if (termine) terminer();
+    else if (pos.t !== cote) planifierReponse(300); // une partie reprise juste après le coup du joueur
+
+    echecsEnCours = function () { // la fenêtre se ferme : on coupe les minuteurs (la partie est déjà enregistrée)
+      if (minuteur) { clearTimeout(minuteur); minuteur = null; }
+      if (minuteurFaux) { clearTimeout(minuteurFaux); minuteurFaux = null; }
+    };
+
+    if (modeTest) {
+      window.__echecs = { // sert aux tests automatiques
+        erreurs: function () { return erreurs; },
+        coups: function () { return sanListe.slice(); },
+        termine: function () { return termine; }
+      };
+      var remise = document.createElement("button");
+      remise.type = "button";
+      remise.className = "de-reset";
+      remise.textContent = "Remettre les échecs à zéro (mode test)";
+      remise.addEventListener("click", function () {
+        echecsEnCours();
+        try { localStorage.removeItem(cle); } catch (e) { /* stockage indisponible */ }
+        afficherEchecs(jour, contenu);
+      });
+      zone.appendChild(remise);
+    }
+  }
+
   /* ---------- Vidéos YouTube des participants ---------- */
   function trouverParticipant(nom) {
     var cle = String(nom || "").trim().toLowerCase();
@@ -4816,6 +5433,7 @@
     afficherTusmo(jour, contenu);
     afficherPedantix(jour, contenu);
     afficherSudoku(jour, contenu);
+    afficherEchecs(jour, contenu);
     afficherVideos(contenu);
 
     document.documentElement.classList.add("fiche-ouverte"); // met le décor en pause (voir style.css)
@@ -4862,6 +5480,7 @@
     if (tusmoEnCours) tusmoEnCours(); // et retirer l’écoute du clavier du mot mystère
     if (pedantixEnCours) pedantixEnCours(); // et annuler le chargement de Wikipédia
     if (sudokuEnCours) sudokuEnCours(); // et retirer l’écoute du clavier du sudoku
+    if (echecsEnCours) echecsEnCours(); // et couper les minuteurs du problème d’échecs
     document.getElementById("fiche-videos").textContent = ""; // arrête une vidéo en cours
     afficher();
     // le tableau est redessiné : on rend le focus à la case qu’on vient de fermer
@@ -4880,6 +5499,7 @@
     if (tusmoEnCours) tusmoEnCours();
     if (pedantixEnCours) pedantixEnCours();
     if (sudokuEnCours) sudokuEnCours();
+    if (echecsEnCours) echecsEnCours();
   });
 
   document.getElementById("fiche-fermer").addEventListener("click", fermerFiche);

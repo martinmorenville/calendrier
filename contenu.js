@@ -56,10 +56,10 @@ const CONFIG = {
 
 const PARTICIPANTS = [
   { nom: "Matthys", points: 100, image: "images/participant1.png" },
-  { nom: "Lilian", points: 145,  image: "images/participant2.png" },
+  { nom: "Lilian", points: 155,  image: "images/participant2.png" },
   { nom: "Naël", points: 155,  image: "images/participant3.png" },
-  { nom: "Mathias", points: 123,  image: "images/participant4.png" },
-  { nom: "Ny-Harena", points: 65,  image: "images/participant5.png" },
+  { nom: "Mathias", points: 133,  image: "images/participant4.png" },
+  { nom: "Ny-Harena", points: 75,  image: "images/participant5.png" },
   { nom: "Edgar", points: 75,  image: "images/participant7.png" },
   { nom: "Mattéo", points: 35,  image: "images/participant8.png" },
   { nom: "Martin", points: 120, image: "images/participant6.png" },
@@ -324,6 +324,28 @@ const CATEGORIES_HORS_CLASSEMENT = [
                            par défaut
               Si tu changes la grille, les anciennes parties enregistrées sont ignorées. La partie est gardée
               dans le navigateur : fermer la fenêtre ou recharger la page ne remet pas les erreurs à zéro.
+   - echecs : (facultatif) un problème d’échecs : un mat forcé à trouver en N coups. Le joueur joue le camp
+              qui a le trait (il touche une pièce, puis sa case d’arrivée) et l’ordinateur répond tout seul
+              avec la meilleure défense. Un coup qui ne mène pas au mat forcé est refusé, remis en place, et
+              ajoute une pénalité. Tout coup qui gagne aussi vite (ou plus vite) est accepté. Exemple :
+                echecs: { fen: "4r2k/3r1pRp/1pQpp3/8/7B/4P1b1/PPP2PPP/1K3N2 w - -", matEn: 3,
+                          base: 60, penalite: 30, libelle: "de gainage" }
+              ici : on part de 60 s de gainage et chaque erreur en ajoute 30.
+              · fen      : la position de départ, au format FEN (copie-la depuis lichess.org : une analyse ou
+                           un puzzle -> « Copier le FEN »). Le camp qui joue est celui indiqué dans le FEN
+                           (« w » = les blancs, « b » = les noirs) ; il est affiché en bas de l’échiquier.
+                           Attention : avec un puzzle Lichess, le FEN est la position AVANT le premier coup de
+                           l’adversaire : joue d’abord ce coup, puis recopie le FEN de la position obtenue.
+              · matEn    : le nombre de coups du mat forcé (3 par défaut, 4 au maximum). La position DOIT
+                           contenir un mat forcé en autant de coups (ou moins), sinon un message d’erreur
+                           s’affiche à la place du jeu. Seuls les problèmes « mat en N » sont gérés (pas ceux
+                           où il faut juste gagner du matériel).
+              · base     : le temps de départ, en secondes (60 par défaut = 1 minute)
+              · penalite : les secondes ajoutées à chaque mauvais coup (30 par défaut)
+              · libelle  : (facultatif) mots affichés après la durée, « de gainage » par défaut
+              Une seule partie par joueur : la position et les erreurs sont gardées dans le navigateur, fermer la
+              fenêtre ou recharger la page ne remet rien à zéro. Si tu changes la position (FEN), les anciennes
+              parties enregistrées sont ignorées.
    - videos : (facultatif) les vidéos YouTube des participants, affichées sous le texte
               quand la case est ouverte. Exemple :
                 videos: [
@@ -464,7 +486,7 @@ const JOURS = {
           unite: "squats",
           uniteSingulier: "squat"
         } },
-  16: { titre: "Le sudoku sportif !",
+  16: { titre: "Le sudoku sportif ! (10 points)",
         texte: "Un peu de logique aujourd'hui avec un sudoku, mes petits sportifs ! Remplis la grille pour que chaque ligne, chaque colonne et chaque carré de 3×3 contiennent tous les chiffres de 1 à 9, sans doublon.\n\n" +
                "Tu pars avec 10 pompes, et chaque erreur t'en ajoute 4 ! Les bons chiffres sont verrouillés, les mauvais s'affichent en rouge : efface-les et réessaie (mais l'erreur, elle, est déjà comptée...). Astuce : le mode Notes (le crayon) te permet de noter les chiffres possibles dans une case sans prendre de risque.\n\n Si le sudoku est trop difficile (la honte pour des futurs ingérieurs), tu peux juste faire 30 burpees.\n\n",
         sudoku: {
@@ -484,7 +506,10 @@ const JOURS = {
           unite: "pompes",
           uniteSingulier: "pompe"
         } },
-  17: { titre: "A venir",        texte: "" },
+  17: { titre: "Échec et mat ! (10 points)",
+        texte: "Ho ! Ho ! Ho ! Aujourd'hui, on range les baskets deux minutes et on sort l'échiquier ! Les blancs jouent et font mat en 3 coups, quoi que fasse l'adversaire. Le niveau est très difficile : la bonne idée est un coup tout à fait silencieux, alors réfléchis bien avant de toucher une pièce.\n\n" +
+               "Tu pars avec 1 minute de gainage, et chaque mauvais coup t'ajoute 30 secondes. Un coup refusé est remis en place, mais l'erreur, elle, est déjà comptée... Touche une pièce, puis la case où l'envoyer. Planche sur les genoux autorisée si besoin.",
+        echecs: { fen: "4r2k/3r1pRp/1pQpp3/8/7B/4P1b1/PPP2PPP/1K3N2 w - -", matEn: 3, base: 90, penalite: 30, libelle: "de gainage" } },
   18: { titre: "Esprit d’équipe",    texte: "Propose à quelqu’un du groupe une sortie ou un défi ce week-end. Même 15 minutes de marche à deux, ça compte." },
   19: { titre: "Gainage latéral",    texte: "Débutant : 15 secondes de chaque côté, genou au sol.\nIntermédiaire : 30 secondes de chaque côté." },
   20: { titre: "Épreuve n°3",        texte: "Décris ici la troisième épreuve de Tinmar." },
