@@ -56,14 +56,14 @@ const CONFIG = {
 
 const PARTICIPANTS = [
   { nom: "Matthys", points: 100, image: "images/participant1.png" },
-  { nom: "Lilian", points: 155,  image: "images/participant2.png" },
+  { nom: "Lilian", points: 165,  image: "images/participant2.png" },
   { nom: "Naël", points: 155,  image: "images/participant3.png" },
-  { nom: "Mathias", points: 133,  image: "images/participant4.png" },
-  { nom: "Ny-Harena", points: 75,  image: "images/participant5.png" },
+  { nom: "Mathias", points: 143,  image: "images/participant4.png" },
+  { nom: "Ny-Harena", points: 85,  image: "images/participant5.png" },
   { nom: "Edgar", points: 75,  image: "images/participant7.png" },
   { nom: "Mattéo", points: 35,  image: "images/participant8.png" },
   { nom: "Martin", points: 120, image: "images/participant6.png" },
-  { nom: "Zakari", points: 103,  image: "images/participant9.png" }
+  { nom: "Zakari", points: 113,  image: "images/participant9.png" }
 ];
 
 /* Catégories affichées sous le classement.
@@ -510,7 +510,7 @@ const JOURS = {
         texte: "Aujourd'hui on sort l'échiquier, alors sera tu capable de trouver l'échec et mat sur ce problème ou restera tu un 300 elo comme matthys !\n\n" +
                "Tu pars avec 1 minute de gainage, et chaque mauvais coup t'ajoute 30 secondes. Un coup refusé est remis en place, mais l'erreur, elle, est déjà comptée... Touche une pièce, puis la case où l'envoyer. Planche sur les genoux autorisée si besoin.",
         echecs: { fen: "4r2k/3r1pRp/1pQpp3/8/7B/4P1b1/PPP2PPP/1K3N2 w - -", matEn: 3, base: 90, penalite: 30, libelle: "de gainage" } },
-  18: { titre: "Esprit d’équipe",    texte: "Propose à quelqu’un du groupe une sortie ou un défi ce week-end. Même 15 minutes de marche à deux, ça compte." },
+  18: { titre: "Journée de repos",    texte: "Aujourd'hui pause bien mériter" },
   19: { titre: "Gainage latéral",    texte: "Débutant : 15 secondes de chaque côté, genou au sol.\nIntermédiaire : 30 secondes de chaque côté." },
   20: { titre: "Épreuve n°3",        texte: "Décris ici la troisième épreuve de Tinmar." },
   21: { titre: "Journée off",        texte: "Marche tranquille de 15 minutes, puis étirements du bas du dos et des jambes." },
