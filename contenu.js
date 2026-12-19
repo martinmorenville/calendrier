@@ -346,6 +346,32 @@ const CATEGORIES_HORS_CLASSEMENT = [
               Une seule partie par joueur : la position et les erreurs sont gardées dans le navigateur, fermer la
               fenêtre ou recharger la page ne remet rien à zéro. Si tu changes la position (FEN), les anciennes
               parties enregistrées sont ignorées.
+   - geo    : (facultatif) le géoguesseur, 100 % gratuit (aucune clé, aucune carte bancaire) : le joueur est déposé
+              dans une photo de rue Panoramax (le « Street View » libre : https://panoramax.xyz), peut passer d’une
+              photo à l’autre avec les flèches comme dans GeoGuessr, puis pose un repère sur une carte du monde
+              OpenStreetMap pour dire où il est. Chaque kilomètre d’écart ajoute des secondes d’exercice. Exemple :
+                geo: { picture: "identifiant-de-la-photo", temps: 300, base: 0, secondesParKm: 1,
+                       libelle: "de jumping jacks", lieu: "Lens, la place de la République" }
+              ici : 5 minutes pour répondre, base 0 s, +1 s de jumping jacks par km d’écart.
+              · picture  : l’identifiant de la photo de départ. Sur https://panoramax.xyz, navigue jusqu’au lieu,
+                           clique sur une photo : l’adresse de la page contient son identifiant (une suite du type
+                           xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx, après « pic= » ou « picture= »). Copie-le ici.
+                           La couverture de Panoramax est bien moins dense que celle de Google : choisis un lieu où il
+                           y a plusieurs photos (la France est très bien couverte) et vérifie que les flèches marchent.
+              · sequence : (facultatif) l’identifiant de la séquence de la photo, si l’adresse en contient un
+              · lat, lng : (facultatif) les coordonnées du vrai lieu. Sans elles, la position est lue sur Panoramax
+                           à partir de la photo (sur Google Maps : clic droit sur le lieu pour copier ses coordonnées).
+              · temps    : le temps pour répondre, en secondes (300 par défaut = 5 minutes)
+              · base     : les secondes de départ, même avec une réponse parfaite (0 par défaut)
+              · secondesParKm : les secondes ajoutées par kilomètre d’écart (1 par défaut)
+              · kmSansReponse : l’écart compté si le temps est écoulé sans repère posé (1000 par défaut)
+              · libelle  : (facultatif) les mots après la durée, « de jumping jacks » par défaut
+              · lieu     : (facultatif) le nom du lieu, affiché avec le résultat
+              · endpoint : (facultatif) un autre serveur Panoramax (« https://api.panoramax.xyz/api » par défaut)
+              Le chrono part quand le joueur clique sur « Commencer » et continue même si la fenêtre est fermée.
+              Une seule partie par joueur : elle est gardée dans le navigateur. La légende de la photo est masquée et
+              aucune carte n’est affichée près de la photo, mais on se fie à l’honnêteté de chacun !
+              Il faut une connexion : la carte (Leaflet / OpenStreetMap) et la visionneuse sont chargées en ligne.
    - videos : (facultatif) les vidéos YouTube des participants, affichées sous le texte
               quand la case est ouverte. Exemple :
                 videos: [
@@ -511,10 +537,10 @@ const JOURS = {
                "Tu pars avec 1 minute de gainage, et chaque mauvais coup t'ajoute 30 secondes. Un coup refusé est remis en place, mais l'erreur, elle, est déjà comptée... Touche une pièce, puis la case où l'envoyer. Planche sur les genoux autorisée si besoin.",
         echecs: { fen: "4r2k/3r1pRp/1pQpp3/8/7B/4P1b1/PPP2PPP/1K3N2 w - -", matEn: 3, base: 90, penalite: 30, libelle: "de gainage" } },
   18: { titre: "Journée de repos",    texte: "Aujourd'hui pause bien mériter" },
-  19: { titre: "Gainage latéral",    texte: "Débutant : 15 secondes de chaque côté, genou au sol.\nIntermédiaire : 30 secondes de chaque côté." },
-  20: { titre: "Épreuve n°3",        texte: "Décris ici la troisième épreuve de Tinmar." },
-  21: { titre: "Journée off",        texte: "Marche tranquille de 15 minutes, puis étirements du bas du dos et des jambes." },
-  22: { titre: "La chaise",          texte: "Dos contre un mur, cuisses fléchies.\nDébutant : 20 secondes, à mi-hauteur.\nIntermédiaire : 45 secondes, cuisses à l’horizontale." },
+  19: { titre: "Le géosportif de wish !",
+        texte: "=Aujourd'hui, le groupe sport part en voyage ! On te dépose quelque part dans une photo de rue : avance avec les flèches, tourne la vue, observe les panneaux, les voitures, la végétation, et pose un repère sur la carte à l'endroit où tu penses être.\n\n" +
+               "Tu as 5 minutes pour répondre. Tu pars avec 0 seconde de jumping jacks, et chaque kilomètre d'écart t'ajoute 1 seconde ! Pas de réponse à temps ? On compte 1 000 km d'écart. Le chrono part dès que tu cliques sur « Commencer » et ne s'arrête plus, même si tu fermes la fenêtre.",
+               geo: { picture: "e21f75d9-54df-4b16-867a-607498b2f2e9", lat: 22.998147, lng: 120.207495, temps: 300, base: 0, secondesParKm: 0.1, kmSansReponse: 1000, libelle: "de jumping jacks", lieu: "Tainan, Taïwan" } },  22: { titre: "La chaise",          texte: "Dos contre un mur, cuisses fléchies.\nDébutant : 20 secondes, à mi-hauteur.\nIntermédiaire : 45 secondes, cuisses à l’horizontale." },
   23: { titre: "Le dos solide",      texte: "Allongé sur le ventre, relève le buste et les bras.\nDébutant : 8 répétitions.\nIntermédiaire : 12 répétitions, avec 2 secondes de pause en haut." },
   24: { titre: "Veille de Noël",     texte: "Petite sortie avant le réveillon : 20 minutes de marche, ou 10 minutes de mouvements doux si tu es pris par les préparatifs." },
   25: { titre: "Jour de Noël",       texte: "Rien d’obligatoire : une balade après le repas ou 10 minutes de mobilité, si l’envie est là." },

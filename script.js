@@ -21,6 +21,7 @@
   var pedantixEnCours = null; // annule le chargement de Wikipédia si on ferme la fenêtre
   var sudokuEnCours = null; // retire l’écoute du clavier du sudoku (si on ferme la fenêtre)
   var echecsEnCours = null; // coupe les minuteurs du problème d’échecs (si on ferme la fenêtre)
+  var geoEnCours = null; // coupe l’affichage du chrono du géoguesseur (si on ferme la fenêtre)
 
   document.getElementById("titre").textContent = CONFIG.titre;
   document.getElementById("sous-titre").textContent = CONFIG.sousTitre;
@@ -5224,6 +5225,429 @@
     }
   }
 
+  /* ---------- Mini-jeu du géoguesseur (100 % gratuit, sans clé) ----------
+     Le joueur est déposé dans une photo de rue Panoramax (le « Street View » libre, sans carte affichée).
+     Il peut passer d’une photo à l’autre avec les flèches, tourner la vue et zoomer, puis il pose un repère
+     sur une carte du monde OpenStreetMap (Leaflet) pour dire où il pense être. Il a un temps limité
+     (5 minutes par défaut). L’écart, en kilomètres, entre son repère et le vrai lieu ajoute des secondes
+     d’exercice (1 s par km par défaut).
+     Réglé dans contenu.js (champ « geo » d’un jour) : picture, lat/lng, temps, base, secondesParKm, etc.
+     Le chrono part au clic sur « Commencer » et continue même si on ferme la fenêtre : l’heure de départ est
+     gardée dans le navigateur. À la fin du temps, le dernier repère posé est validé automatiquement. */
+  var GEO_LEAFLET = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet";
+  var GEO_PANORAMAX = "https://cdn.jsdelivr.net/npm/@panoramax/web-viewer@4.3.1/build/";
+  var geoOutils = null;       // le chargement de Leaflet et de la visionneuse Panoramax (une seule fois)
+
+  function chargerScript(url) {
+    return new Promise(function (resolve, reject) {
+      var balise = document.createElement("script");
+      balise.src = url;
+      balise.async = true;
+      balise.onload = function () { resolve(); };
+      balise.onerror = function () { reject(new Error(url)); };
+      document.head.appendChild(balise);
+    });
+  }
+  function chargerStyle(url) {
+    var lien = document.createElement("link");
+    lien.rel = "stylesheet";
+    lien.href = url;
+    document.head.appendChild(lien);
+  }
+  function chargerOutilsGeo() {
+    if (geoOutils) return geoOutils;
+    var attente = function (ms) { return new Promise(function (_, rejeter) { setTimeout(function () { rejeter(new Error("délai")); }, ms); }); };
+    geoOutils = Promise.resolve()
+      .then(function () {
+        if (window.L && window.L.map) return;
+        chargerStyle(GEO_LEAFLET + ".min.css");
+        return chargerScript(GEO_LEAFLET + ".min.js");
+      })
+      .then(function () {
+        if (window.customElements.get("pnx-photo-viewer")) return;
+        chargerStyle(GEO_PANORAMAX + "photoviewer.css");
+        return chargerScript(GEO_PANORAMAX + "photoviewer.js").catch(function () { // version complète en secours
+          chargerStyle(GEO_PANORAMAX + "index.css");
+          return chargerScript(GEO_PANORAMAX + "index.js");
+        });
+      })
+      .then(function () {
+        return Promise.race([window.customElements.whenDefined("pnx-photo-viewer"), attente(15000)]);
+      });
+    geoOutils.catch(function () { geoOutils = null; }); // on pourra réessayer
+    return geoOutils;
+  }
+
+  function distanceKm(lat1, lng1, lat2, lng2) { // distance « à vol d’oiseau » (formule de haversine)
+    var rad = Math.PI / 180, dLat = (lat2 - lat1) * rad, dLng = (lng2 - lng1) * rad;
+    var a = Math.pow(Math.sin(dLat / 2), 2) +
+      Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.pow(Math.sin(dLng / 2), 2);
+    return 6371.0088 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function afficherGeo(jour, contenu) {
+    var zone = document.getElementById("fiche-geo");
+    zone.textContent = "";
+    if (geoEnCours) geoEnCours();
+    geoEnCours = null;
+    var config = contenu.geo;
+    zone.hidden = !config;
+    if (!config) return;
+
+    function messageErreur(texte) {
+      var p = document.createElement("p");
+      p.className = "dino-aide";
+      p.textContent = texte;
+      zone.appendChild(p);
+    }
+
+    /* --- réglages --- */
+    var photo = String(config.picture || "").trim();
+    if (!photo) {
+      messageErreur("Il manque l’identifiant de la photo Panoramax : renseigne picture dans le champ geo de contenu.js.");
+      return;
+    }
+    var sequence = String(config.sequence || "").trim();
+    var endpoint = String(config.endpoint || "https://api.panoramax.xyz/api").replace(/\/+$/, "");
+    var coords = null; // le vrai lieu : donné dans contenu.js (lat, lng) ou lu sur Panoramax
+    if (config.lat !== undefined && config.lng !== undefined) {
+      var lat0 = Number(config.lat), lng0 = Number(config.lng);
+      if (!isFinite(lat0) || !isFinite(lng0) || Math.abs(lat0) > 90 || Math.abs(lng0) > 180) {
+        messageErreur("Les coordonnées du géoguesseur sont invalides : vérifie lat et lng dans contenu.js.");
+        return;
+      }
+      coords = { lat: lat0, lng: lng0 };
+    }
+    var tempsMax = Number(config.temps);
+    if (!(tempsMax > 0)) tempsMax = 300;
+    var base = Number(config.base);
+    if (!(base >= 0)) base = 0;
+    var secondesParKm = Number(config.secondesParKm);
+    if (!(secondesParKm >= 0)) secondesParKm = 1;
+    var kmSansReponse = Number(config.kmSansReponse);
+    if (!(kmSansReponse >= 0)) kmSansReponse = 1000;
+    var libelle = config.libelle !== undefined ? String(config.libelle) : "de jumping jacks";
+    var nomLieu = config.lieu ? String(config.lieu) : "";
+    var cle = CLE_STOCKAGE + "-geo-" + jour;
+    var signature = (function () { // sert à ignorer une ancienne partie si la photo est changée
+      var h = 5381, texte = photo + "|" + (coords ? coords.lat + "," + coords.lng : "");
+      for (var k = 0; k < texte.length; k++) h = ((h << 5) + h + texte.charCodeAt(k)) | 0;
+      return h >>> 0;
+    })();
+
+    var formatKm = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
+    function duree(secondes) {
+      var s = Math.round(secondes), m = Math.floor(s / 60), r = s % 60;
+      if (m === 0) return s + " s";
+      return m + " min" + (r ? " " + (r < 10 ? "0" : "") + r + " s" : "");
+    }
+    function quantite(secondes) { return duree(secondes) + (libelle ? " " + libelle : ""); }
+    function horloge(secondes) {
+      var s = Math.max(0, Math.ceil(secondes)), m = Math.floor(s / 60), r = s % 60;
+      return m + ":" + (r < 10 ? "0" : "") + r;
+    }
+
+    /* --- l’état de la partie, gardé dans le navigateur --- */
+    var debut = 0;        // heure de départ (0 = pas commencé)
+    var devineLat = null, devineLng = null;
+    var fini = false;
+    var km = 0;
+    var enregistre = lireListe(cle);
+    if (enregistre.length === 6 && enregistre[0] === signature && Number.isFinite(enregistre[1]) && enregistre[1] >= 0) {
+      debut = enregistre[1];
+      if (Number.isFinite(enregistre[2]) && Number.isFinite(enregistre[3])) { devineLat = enregistre[2]; devineLng = enregistre[3]; }
+      fini = enregistre[4] === 1;
+      km = Number.isFinite(enregistre[5]) && enregistre[5] >= 0 ? enregistre[5] : 0;
+    }
+    function sauvegarder() {
+      ecrireListe(cle, [signature, debut, devineLat, devineLng, fini ? 1 : 0, km]);
+    }
+    function tempsRestant() { return Math.max(0, tempsMax - (Date.now() - debut) / 1000); }
+    function total() { return Math.round(base + km * secondesParKm); }
+
+    /* --- le vrai lieu : donné, ou lu sur Panoramax à partir de l’identifiant de la photo --- */
+    var promesseCoords = null;
+    function obtenirCoords() {
+      if (coords) return Promise.resolve(coords);
+      if (!promesseCoords) {
+        promesseCoords = fetch(endpoint + "/search?ids=" + encodeURIComponent(photo))
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            var f = d && d.features && d.features[0];
+            var c = f && f.geometry && f.geometry.coordinates;
+            if (!c || !isFinite(c[0]) || !isFinite(c[1])) throw new Error("position introuvable");
+            coords = { lat: Number(c[1]), lng: Number(c[0]) };
+            return coords;
+          });
+        promesseCoords.catch(function () { promesseCoords = null; });
+      }
+      return promesseCoords;
+    }
+
+    /* --- éléments de la fenêtre --- */
+    var aide = document.createElement("p");
+    aide.className = "dino-aide";
+    aide.textContent = "Tu es déposé quelque part dans une photo de rue. Passe d’une photo à l’autre avec les flèches pour avancer, " +
+      "tourne la vue et cherche des indices (panneaux, langue, végétation, voitures…), puis pose un repère sur la carte à l’endroit où " +
+      "tu penses être. Tu as " + duree(tempsMax) + ". Chaque kilomètre d’écart ajoute " + formatKm.format(secondesParKm) + " s " +
+      libelle + " (tu pars avec " + quantite(base) + "). Le chrono continue même si tu fermes la fenêtre !";
+
+    var boutonDebut = document.createElement("button");
+    boutonDebut.type = "button";
+    boutonDebut.className = "sdk-outil geo-grand";
+    boutonDebut.textContent = "Commencer (le chrono démarre tout de suite)";
+
+    var jeu = document.createElement("div");
+    jeu.className = "geo-jeu";
+    jeu.hidden = true;
+
+    var barre = document.createElement("div");
+    barre.className = "geo-barre";
+    var compteur = document.createElement("p");
+    compteur.className = "sdk-compteur geo-compteur";
+    compteur.setAttribute("role", "timer");
+    var boutonRetour = document.createElement("button");
+    boutonRetour.type = "button";
+    boutonRetour.className = "sdk-outil geo-petit";
+    boutonRetour.textContent = "↺ Retour au départ";
+    barre.appendChild(compteur);
+    barre.appendChild(boutonRetour);
+
+    var etat = document.createElement("p");
+    etat.className = "dino-aide";
+    etat.textContent = "Chargement de la photo et de la carte…";
+
+    var divPano = document.createElement("div");
+    divPano.className = "geo-pano";
+    var divCarte = document.createElement("div");
+    divCarte.className = "geo-carte";
+    var consigneCarte = document.createElement("p");
+    consigneCarte.className = "geo-consigne";
+    consigneCarte.textContent = "Ta réponse : touche la carte pour poser (ou déplacer) ton repère.";
+
+    var boutonValider = document.createElement("button");
+    boutonValider.type = "button";
+    boutonValider.className = "sdk-outil geo-grand";
+    boutonValider.textContent = "Valider ma réponse";
+    boutonValider.disabled = true;
+
+    var resultat = document.createElement("div");
+    resultat.className = "sdk-resultat";
+    resultat.hidden = true;
+
+    jeu.appendChild(barre);
+    jeu.appendChild(etat);
+    jeu.appendChild(divPano);
+    jeu.appendChild(consigneCarte);
+    jeu.appendChild(divCarte);
+    jeu.appendChild(boutonValider);
+
+    zone.appendChild(aide);
+    zone.appendChild(boutonDebut);
+    zone.appendChild(jeu);
+    zone.appendChild(resultat);
+
+    /* --- le chrono --- */
+    var minuteur = null;
+    var enFin = false;
+    function arreterChrono() { if (minuteur) { clearInterval(minuteur); minuteur = null; } }
+    function tic() {
+      var reste = tempsRestant();
+      compteur.textContent = "Temps restant : " + horloge(reste);
+      compteur.classList.toggle("geo-urgent", reste <= 30);
+      if (reste <= 0) terminer();
+    }
+
+    /* --- la photo de rue et la carte --- */
+    var carte = null, repere = null;
+
+    function creerVue() { // (re)crée la visionneuse : c’est aussi le « retour au départ »
+      divPano.textContent = "";
+      var vue = document.createElement("pnx-photo-viewer");
+      vue.setAttribute("endpoint", endpoint);
+      vue.setAttribute("picture", photo);
+      if (sequence) vue.setAttribute("sequence", sequence);
+      vue.setAttribute("widgets", "false"); // pas de légende : elle pourrait donner des indices (auteur, date…)
+      vue.style.width = "100%";
+      vue.style.height = "100%";
+      divPano.appendChild(vue);
+    }
+
+    function poserRepere(laLat, laLng, sauver) {
+      if (fini || !carte) return;
+      var L = window.L;
+      devineLat = laLat; devineLng = laLng;
+      if (!repere) {
+        repere = L.marker([laLat, laLng], { draggable: true, title: "Ma réponse" }).addTo(carte);
+        repere.on("dragend", function () {
+          var p = repere.getLatLng().wrap();
+          poserRepere(p.lat, p.lng, true);
+        });
+      } else {
+        repere.setLatLng([laLat, laLng]);
+      }
+      boutonValider.disabled = false;
+      if (sauver) sauvegarder();
+    }
+
+    function creerCarte(div, options) {
+      var L = window.L;
+      var c = L.map(div, options || { worldCopyJump: true, minZoom: 2, zoomSnap: 0.5 });
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 18,
+        attribution: "© <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener noreferrer\">OpenStreetMap</a>"
+      }).addTo(c);
+      return c;
+    }
+
+    function initialiser() {
+      if (fini) return;
+      etat.hidden = true;
+      creerVue();
+      carte = creerCarte(divCarte);
+      carte.setView([25, 10], 2);
+      carte.on("click", function (e) {
+        var p = e.latlng.wrap();
+        poserRepere(p.lat, p.lng, true);
+      });
+      setTimeout(function () { if (carte) carte.invalidateSize(); }, 50);
+      if (devineLat !== null) poserRepere(devineLat, devineLng, false); // partie reprise : on remet le repère
+    }
+
+    function charger() {
+      obtenirCoords().catch(function () { // pas de position : on prévient tout de suite
+        etat.hidden = false;
+        etat.textContent = "Impossible de lire la position de la photo sur Panoramax (connexion ? identifiant ?). " +
+          "Vérifie picture dans contenu.js, ou renseigne lat et lng.";
+      });
+      chargerOutilsGeo().then(initialiser).catch(function () {
+        etat.hidden = false;
+        etat.textContent = "Impossible de charger la carte ou les photos (connexion ?). Recharge la page : le chrono, lui, continue.";
+      });
+    }
+
+    /* --- la fin de la partie --- */
+    function terminer() {
+      if (fini || enFin) return;
+      enFin = true;
+      arreterChrono();
+      obtenirCoords().then(function (c) {
+        fini = true;
+        km = devineLat === null ? kmSansReponse : distanceKm(c.lat, c.lng, devineLat, devineLng);
+        sauvegarder();
+        afficherResultat();
+      }).catch(function () {
+        enFin = false;
+        jeu.hidden = false;
+        etat.hidden = false;
+        etat.textContent = "Le temps est écoulé, mais la position de la photo est introuvable (connexion ?). Recharge la page pour voir ton résultat.";
+      });
+    }
+
+    function afficherResultat() {
+      aide.hidden = true;
+      boutonDebut.hidden = true;
+      jeu.hidden = true;
+      divPano.textContent = ""; // on retire la visionneuse
+      resultat.textContent = "";
+      var montant = document.createElement("p");
+      montant.className = "piece-enjeu piece-enjeu--final";
+      montant.textContent = "À faire : " + quantite(total());
+      resultat.appendChild(montant);
+
+      var details = document.createElement("ol");
+      details.className = "de-historique";
+      var l1 = document.createElement("li");
+      l1.textContent = devineLat === null
+        ? "Pas de réponse à temps : " + formatKm.format(kmSansReponse) + " km comptés."
+        : "Ton repère était à " + formatKm.format(km) + " km du vrai lieu.";
+      details.appendChild(l1);
+      var l2 = document.createElement("li");
+      l2.textContent = "Calcul : " + formatKm.format(base) + " s + " + formatKm.format(km) + " km × " + formatKm.format(secondesParKm) +
+        " s = " + total() + " s (" + duree(total()) + ").";
+      details.appendChild(l2);
+      if (nomLieu) {
+        var l3 = document.createElement("li");
+        l3.textContent = "Le lieu mystère : " + nomLieu + ".";
+        details.appendChild(l3);
+      }
+      resultat.appendChild(details);
+      resultat.hidden = false;
+
+      // la carte de la réponse : le vrai lieu (en vert), ton repère et le trait entre les deux
+      Promise.all([chargerOutilsGeo(), obtenirCoords()]).then(function (r) {
+        var L = window.L, vrai = [r[1].lat, r[1].lng];
+        var div = document.createElement("div");
+        div.className = "geo-carte geo-carte--resultat";
+        resultat.appendChild(div);
+        var c = creerCarte(div);
+        c.setView(vrai, 5);
+        L.circleMarker(vrai, { radius: 10, color: "#15503a", weight: 3, fillColor: "#3fae7a", fillOpacity: 1 })
+          .addTo(c).bindTooltip("Le vrai lieu", { permanent: true, direction: "top" });
+        if (devineLat !== null) {
+          var guess = [devineLat, devineLng];
+          L.marker(guess, { title: "Ta réponse" }).addTo(c);
+          L.polyline([vrai, guess], { color: "#c8202f", weight: 3, dashArray: "6 6" }).addTo(c);
+          c.fitBounds(L.latLngBounds([vrai, guess]), { padding: [40, 40] });
+        }
+        setTimeout(function () { c.invalidateSize(); }, 50);
+      }).catch(function () { /* pas de carte : le résultat en texte suffit */ });
+    }
+
+    /* --- démarrage --- */
+    function jouer() {
+      aide.hidden = true;
+      boutonDebut.hidden = true;
+      jeu.hidden = false;
+      tic();
+      if (fini || enFin) return;
+      minuteur = setInterval(tic, 250);
+      charger();
+    }
+
+    boutonDebut.addEventListener("click", function () {
+      if (debut || fini) return;
+      debut = Date.now();
+      sauvegarder();
+      jouer();
+    });
+    boutonRetour.addEventListener("click", function () {
+      boutonRetour.blur();
+      if (!fini && carte) creerVue();
+    });
+    boutonValider.addEventListener("click", function () {
+      boutonValider.blur();
+      if (devineLat !== null) terminer();
+    });
+
+    geoEnCours = function () { // la fenêtre se ferme : on coupe l’affichage du chrono (l’heure de départ, elle, est gardée)
+      arreterChrono();
+    };
+
+    if (fini) {
+      afficherResultat();
+    } else if (debut) {
+      if (tempsRestant() <= 0) { jeu.hidden = false; aide.hidden = true; boutonDebut.hidden = true; terminer(); }
+      else jouer();
+    }
+
+    if (modeTest) {
+      window.__geo = { // sert aux tests automatiques
+        etat: function () { return { debut: debut, devine: [devineLat, devineLng], fini: fini, km: km, total: total(), vrai: coords }; }
+      };
+      var remise = document.createElement("button");
+      remise.type = "button";
+      remise.className = "de-reset";
+      remise.textContent = "Remettre le géoguesseur à zéro (mode test)";
+      remise.addEventListener("click", function () {
+        geoEnCours();
+        try { localStorage.removeItem(cle); } catch (e) { /* stockage indisponible */ }
+        afficherGeo(jour, contenu);
+      });
+      zone.appendChild(remise);
+    }
+  }
+
   /* ---------- Vidéos YouTube des participants ---------- */
   function trouverParticipant(nom) {
     var cle = String(nom || "").trim().toLowerCase();
@@ -5431,6 +5855,7 @@
     afficherPedantix(jour, contenu);
     afficherSudoku(jour, contenu);
     afficherEchecs(jour, contenu);
+    afficherGeo(jour, contenu);
     afficherVideos(contenu);
 
     document.documentElement.classList.add("fiche-ouverte"); // met le décor en pause (voir style.css)
@@ -5478,6 +5903,7 @@
     if (pedantixEnCours) pedantixEnCours(); // et annuler le chargement de Wikipédia
     if (sudokuEnCours) sudokuEnCours(); // et retirer l’écoute du clavier du sudoku
     if (echecsEnCours) echecsEnCours(); // et couper les minuteurs du problème d’échecs
+    if (geoEnCours) geoEnCours(); // et le chrono du géoguesseur (la partie, elle, continue)
     document.getElementById("fiche-videos").textContent = ""; // arrête une vidéo en cours
     afficher();
     // le tableau est redessiné : on rend le focus à la case qu’on vient de fermer
@@ -5497,6 +5923,7 @@
     if (pedantixEnCours) pedantixEnCours();
     if (sudokuEnCours) sudokuEnCours();
     if (echecsEnCours) echecsEnCours();
+    if (geoEnCours) geoEnCours();
   });
 
   document.getElementById("fiche-fermer").addEventListener("click", fermerFiche);
