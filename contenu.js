@@ -538,7 +538,7 @@ const JOURS = {
         echecs: { fen: "4r2k/3r1pRp/1pQpp3/8/7B/4P1b1/PPP2PPP/1K3N2 w - -", matEn: 3, base: 90, penalite: 30, libelle: "de gainage" } },
   18: { titre: "Journée de repos",    texte: "Aujourd'hui pause bien mériter" },
   19: { titre: "Le géosportif de wish !",
-        texte: "=Aujourd'hui, le groupe sport part en voyage ! On te dépose quelque part dans une photo de rue : avance avec les flèches, tourne la vue, observe les panneaux, les voitures, la végétation, et pose un repère sur la carte à l'endroit où tu penses être.\n\n" +
+        texte: "Aujourd'hui, le groupe sport part en voyage ! On te dépose quelque part dans une photo de rue : avance avec les flèches, tourne la vue, observe les panneaux, les voitures, la végétation, et pose un repère sur la carte à l'endroit où tu penses être.\n\n" +
                "Tu as 5 minutes pour répondre. Tu pars avec 0 seconde de jumping jacks, et chaque kilomètre d'écart t'ajoute 1 seconde ! Pas de réponse à temps ? On compte 1 000 km d'écart. Le chrono part dès que tu cliques sur « Commencer » et ne s'arrête plus, même si tu fermes la fenêtre.",
                geo: { picture: "e21f75d9-54df-4b16-867a-607498b2f2e9", lat: 22.998147, lng: 120.207495, temps: 300, base: 0, secondesParKm: 0.1, kmSansReponse: 1000, libelle: "de jumping jacks", lieu: "Tainan, Taïwan" } },  22: { titre: "La chaise",          texte: "Dos contre un mur, cuisses fléchies.\nDébutant : 20 secondes, à mi-hauteur.\nIntermédiaire : 45 secondes, cuisses à l’horizontale." },
   23: { titre: "Le dos solide",      texte: "Allongé sur le ventre, relève le buste et les bras.\nDébutant : 8 répétitions.\nIntermédiaire : 12 répétitions, avec 2 secondes de pause en haut." },
