@@ -21,8 +21,8 @@ const CONFIG = {
      Ici : le 6, puis le 13, le 20 et le 27 décembre (des dimanches en 2026, donc en bout de ligne).
      Elles sont verrouillées comme les autres cases, jusqu’à leur date ou jusqu’à ce que
      tu les ajoutes à la liste ci-dessus. Mets epreuveTousLes à 0 pour les désactiver. */
-  epreuveTousLes: 3,
-  epreuveDebut: 20,
+  epreuveTousLes: 4,
+  epreuveDebut: 22,
   nomEpreuve: "Épreuve de Tinmar",
   imageEpreuve: "images/tinmar.jpg",  // image affichée en fond de ces cases
 
@@ -56,9 +56,9 @@ const CONFIG = {
 
 const PARTICIPANTS = [
   { nom: "Matthys", points: 100, image: "images/participant1.png" },
-  { nom: "Lilian", points: 165,  image: "images/participant2.png" },
-  { nom: "Naël", points: 155,  image: "images/participant3.png" },
-  { nom: "Mathias", points: 143,  image: "images/participant4.png" },
+  { nom: "Lilian", points: 170,  image: "images/participant2.png" },
+  { nom: "Naël", points: 160,  image: "images/participant3.png" },
+  { nom: "Mathias", points: 148,  image: "images/participant4.png" },
   { nom: "Ny-Harena", points: 85,  image: "images/participant5.png" },
   { nom: "Edgar", points: 75,  image: "images/participant7.png" },
   { nom: "Mattéo", points: 35,  image: "images/participant8.png" },
@@ -554,6 +554,7 @@ const JOURS = {
                   description: "Des soriciers (parfois des moldus) qui jouent au ballon sur des balais.",
                   image: "images/quidditch.jpeg"
                 } },
+  21: { titre: "COURIR",         texte: "5km" },
   23: { titre: "Le dos solide",      texte: "Allongé sur le ventre, relève le buste et les bras.\nDébutant : 8 répétitions.\nIntermédiaire : 12 répétitions, avec 2 secondes de pause en haut." },
   24: { titre: "Veille de Noël",     texte: "Petite sortie avant le réveillon : 20 minutes de marche, ou 10 minutes de mouvements doux si tu es pris par les préparatifs." },
   25: { titre: "Jour de Noël",       texte: "Rien d’obligatoire : une balade après le repas ou 10 minutes de mobilité, si l’envie est là." },
