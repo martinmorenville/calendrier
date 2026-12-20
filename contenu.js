@@ -541,6 +541,19 @@ const JOURS = {
         texte: "Aujourd'hui, le groupe sport part en voyage ! On te dépose quelque part dans une photo de rue : avance avec les flèches, tourne la vue, observe les panneaux, les voitures, la végétation, et pose un repère sur la carte à l'endroit où tu penses être.\n\n" +
                "Tu as 5 minutes pour répondre. Tu pars avec 0 seconde de jumping jacks, et chaque 10 kilomètre d'écart t'ajoute 1 seconde (si vous êtes pas aveugle normalement ça va mais au cas max 10 minutes de jumping jack, je suis pas un bourreau 🤭) ! Pas de réponse à temps ? On compte 6 000 km d'écart. Le chrono part dès que tu cliques sur « Commencer » et ne s'arrête plus, même si tu fermes la fenêtre.",
                geo: { picture: "e21f75d9-54df-4b16-867a-607498b2f2e9", lat: 22.998147, lng: 120.207495, temps: 300, base: 0, secondesParKm: 0.1, kmSansReponse: 6000, libelle: "de jumping jacks", lieu: "Tainan, Taïwan" } },  22: { titre: "La chaise",          texte: "Dos contre un mur, cuisses fléchies.\nDébutant : 20 secondes, à mi-hauteur.\nIntermédiaire : 45 secondes, cuisses à l’horizontale." },
+  20: { titre: "Un Motus musclé ! (10 points)",
+        texte: "Bienvenue dans le Motus du calendrier, mes petits sportifs ! Comme dans la célèbre émission, ton but est de deviner le mot caché, et je me demande bien ça peut être quoi dans ce calendrier du groupe SPORT (<-indice pas du tout subtil) et en plus c'est Noël avant l'heure, on t'offre la première !\n\n" +
+                       "Tu pars avec 100 secondes de russian twist. Tu as autant d'essais que tu veux, mais chaque essai raté t'en ajoute 15 de plus ! Alors réfléchis bien avant de valider...\n\n",
+        tusmo: {
+                  mot: "Quidditch",
+                  mode: "tusmo",
+                  base: 30,
+                  penalite: 15,
+                  unite: "secondes de russian twist",
+                  uniteSingulier: "seconde de russian twist",
+                  description: "Des soriciers (parfois des moldus) qui jouent au ballon sur des balais.",
+                  image: "images/quidditch.jpeg"
+                } },
   23: { titre: "Le dos solide",      texte: "Allongé sur le ventre, relève le buste et les bras.\nDébutant : 8 répétitions.\nIntermédiaire : 12 répétitions, avec 2 secondes de pause en haut." },
   24: { titre: "Veille de Noël",     texte: "Petite sortie avant le réveillon : 20 minutes de marche, ou 10 minutes de mouvements doux si tu es pris par les préparatifs." },
   25: { titre: "Jour de Noël",       texte: "Rien d’obligatoire : une balade après le repas ou 10 minutes de mobilité, si l’envie est là." },
