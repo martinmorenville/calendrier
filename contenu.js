@@ -55,10 +55,10 @@ const CONFIG = {
    ========================================================= */
 
 const PARTICIPANTS = [
-  { nom: "Matthys", points: 100, image: "images/participant1.png" },
-  { nom: "Lilian", points: 180,  image: "images/participant2.png" },
+  { nom: "Matthys", points: 115, image: "images/participant1.png" },
+  { nom: "Lilian", points: 205,  image: "images/participant2.png" },
   { nom: "Naël", points: 170,  image: "images/participant3.png" },
-  { nom: "Mathias", points: 158,  image: "images/participant4.png" },
+  { nom: "Mathias", points: 168,  image: "images/participant4.png" },
   { nom: "Ny-Harena", points: 85,  image: "images/participant5.png" },
   { nom: "Edgar", points: 75,  image: "images/participant7.png" },
   { nom: "Mattéo", points: 35,  image: "images/participant8.png" },
@@ -555,8 +555,8 @@ const JOURS = {
                   image: "images/quidditch.jpeg"
                 } },
   21: { titre: "COURIR (10 points)",         texte: "5km" },
-  22: { titre: "Backyard",         texte: "14h45 au pont du groupe sport pour les fous voulant relever le défi de tinmar" },
-  23: { titre: "Le dos solide",      texte: "Allongé sur le ventre, relève le buste et les bras.\nDébutant : 8 répétitions.\nIntermédiaire : 12 répétitions, avec 2 secondes de pause en haut." },
+  22: { titre: "Backyard (15 pts)",         texte: "14h45 au pont du groupe sport pour les fous voulant relever le défi de tinmar" },
+  23: { titre: "CROOOOSSBAAAAR CHAAALLEEENGE (5 pts)",      texte: "RDV cimaise pour un foot, et votre défi d'aujourd'hui est simple, réaliser 3 crossbars, bonne chance !" },
   24: { titre: "Veille de Noël",     texte: "Petite sortie avant le réveillon : 20 minutes de marche, ou 10 minutes de mouvements doux si tu es pris par les préparatifs." },
   25: { titre: "Jour de Noël",       texte: "Rien d’obligatoire : une balade après le repas ou 10 minutes de mobilité, si l’envie est là." },
   26: { titre: "Le circuit",         texte: "Enchaîne 10 squats, 5 pompes (sur les genoux si besoin) et 20 secondes de planche.\nDébutant : 1 tour.\nIntermédiaire : 3 tours." },
