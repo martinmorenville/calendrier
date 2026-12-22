@@ -21,8 +21,8 @@ const CONFIG = {
      Ici : le 6, puis le 13, le 20 et le 27 décembre (des dimanches en 2026, donc en bout de ligne).
      Elles sont verrouillées comme les autres cases, jusqu’à leur date ou jusqu’à ce que
      tu les ajoutes à la liste ci-dessus. Mets epreuveTousLes à 0 pour les désactiver. */
-  epreuveTousLes: 4,
-  epreuveDebut: 22,
+  epreuveTousLes: 3,
+  epreuveDebut: 23,
   nomEpreuve: "Épreuve de Tinmar",
   imageEpreuve: "images/tinmar.jpg",  // image affichée en fond de ces cases
 
@@ -56,9 +56,9 @@ const CONFIG = {
 
 const PARTICIPANTS = [
   { nom: "Matthys", points: 100, image: "images/participant1.png" },
-  { nom: "Lilian", points: 170,  image: "images/participant2.png" },
-  { nom: "Naël", points: 160,  image: "images/participant3.png" },
-  { nom: "Mathias", points: 148,  image: "images/participant4.png" },
+  { nom: "Lilian", points: 180,  image: "images/participant2.png" },
+  { nom: "Naël", points: 170,  image: "images/participant3.png" },
+  { nom: "Mathias", points: 158,  image: "images/participant4.png" },
   { nom: "Ny-Harena", points: 85,  image: "images/participant5.png" },
   { nom: "Edgar", points: 75,  image: "images/participant7.png" },
   { nom: "Mattéo", points: 35,  image: "images/participant8.png" },
@@ -537,7 +537,7 @@ const JOURS = {
                "Tu pars avec 1 minute de gainage, et chaque mauvais coup t'ajoute 30 secondes. Un coup refusé est remis en place, mais l'erreur, elle, est déjà comptée... Touche une pièce, puis la case où l'envoyer. Planche sur les genoux autorisée si besoin.",
         echecs: { fen: "4r2k/3r1pRp/1pQpp3/8/7B/4P1b1/PPP2PPP/1K3N2 w - -", matEn: 3, base: 90, penalite: 30, libelle: "de gainage" } },
   18: { titre: "Journée de repos",    texte: "Aujourd'hui pause bien mériter" },
-  19: { titre: "Le géosportif de wish !",
+  19: { titre: "Le géosportif de wish ! (5 points)",
         texte: "Aujourd'hui, le groupe sport part en voyage ! On te dépose quelque part dans une photo de rue : avance avec les flèches, tourne la vue, observe les panneaux, les voitures, la végétation, et pose un repère sur la carte à l'endroit où tu penses être.\n\n" +
                "Tu as 5 minutes pour répondre. Tu pars avec 0 seconde de jumping jacks, et chaque 10 kilomètre d'écart t'ajoute 1 seconde (si vous êtes pas aveugle normalement ça va mais au cas max 10 minutes de jumping jack, je suis pas un bourreau 🤭) ! Pas de réponse à temps ? On compte 6 000 km d'écart. Le chrono part dès que tu cliques sur « Commencer » et ne s'arrête plus, même si tu fermes la fenêtre.",
                geo: { picture: "e21f75d9-54df-4b16-867a-607498b2f2e9", lat: 22.998147, lng: 120.207495, temps: 300, base: 0, secondesParKm: 0.1, kmSansReponse: 6000, libelle: "de jumping jacks", lieu: "Tainan, Taïwan" } },  22: { titre: "La chaise",          texte: "Dos contre un mur, cuisses fléchies.\nDébutant : 20 secondes, à mi-hauteur.\nIntermédiaire : 45 secondes, cuisses à l’horizontale." },
@@ -554,7 +554,8 @@ const JOURS = {
                   description: "Des soriciers (parfois des moldus) qui jouent au ballon sur des balais.",
                   image: "images/quidditch.jpeg"
                 } },
-  21: { titre: "COURIR",         texte: "5km" },
+  21: { titre: "COURIR (10 points)",         texte: "5km" },
+  22: { titre: "Backyard",         texte: "14h45 au pont du groupe sport pour les fous voulant relever le défi de tinmar" },
   23: { titre: "Le dos solide",      texte: "Allongé sur le ventre, relève le buste et les bras.\nDébutant : 8 répétitions.\nIntermédiaire : 12 répétitions, avec 2 secondes de pause en haut." },
   24: { titre: "Veille de Noël",     texte: "Petite sortie avant le réveillon : 20 minutes de marche, ou 10 minutes de mouvements doux si tu es pris par les préparatifs." },
   25: { titre: "Jour de Noël",       texte: "Rien d’obligatoire : une balade après le repas ou 10 minutes de mobilité, si l’envie est là." },
