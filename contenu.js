@@ -22,7 +22,7 @@ const CONFIG = {
      Elles sont verrouillées comme les autres cases, jusqu’à leur date ou jusqu’à ce que
      tu les ajoutes à la liste ci-dessus. Mets epreuveTousLes à 0 pour les désactiver. */
   epreuveTousLes: 3,
-  epreuveDebut: 23,
+  epreuveDebut: 22,
   nomEpreuve: "Épreuve de Tinmar",
   imageEpreuve: "images/tinmar.jpg",  // image affichée en fond de ces cases
 
