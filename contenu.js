@@ -74,7 +74,7 @@ const PARTICIPANTS = [
    horsClassement : (facultatif, false pour rester aussi dans le classement) */
 const CATEGORIES_HORS_CLASSEMENT = [
   { titre: "Développeur", participant: "Martin", abreviation: "DEV", fond: "rgba(69, 237, 176, 0.12)", fondBadge: "#45edb0", couleurBadge: "#073b32" },
-  { titre: "Penseur", participant: "Matthys", fond: "#bd303f", couleurTexte: "#ffffff", horsClassement: false }
+  { titre: "Penseur Disparu", participant: "Matthys", fond: "#bd303f", couleurTexte: "#ffffff", horsClassement: false }
 ];
 
 /* =========================================================
