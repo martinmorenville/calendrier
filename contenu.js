@@ -21,7 +21,7 @@ const CONFIG = {
      Ici : le 6, puis le 13, le 20 et le 27 décembre (des dimanches en 2026, donc en bout de ligne).
      Elles sont verrouillées comme les autres cases, jusqu’à leur date ou jusqu’à ce que
      tu les ajoutes à la liste ci-dessus. Mets epreuveTousLes à 0 pour les désactiver. */
-  epreuveTousLes: 3,
+  epreuveTousLes: 4,
   epreuveDebut: 22,
   nomEpreuve: "Épreuve de Tinmar",
   imageEpreuve: "images/tinmar.jpg",  // image affichée en fond de ces cases
