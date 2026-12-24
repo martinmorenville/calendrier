@@ -557,7 +557,7 @@ const JOURS = {
   21: { titre: "COURIR (10 points)",         texte: "5km" },
   22: { titre: "Backyard (15 pts)",         texte: "14h45 au pont du groupe sport pour les fous voulant relever le défi de tinmar" },
   23: { titre: "CROOOOSSBAAAAR CHAAALLEEENGE (5 pts)",      texte: "RDV cimaise pour un foot, et votre défi d'aujourd'hui est simple, réaliser 3 crossbars, bonne chance !" },
-  24: { titre: "Réveillon",     texte: "aujourd'hui c'est sport d'estomac, objectif ce détruire le bid lors du réveillon" },
+  24: { titre: "Réveillon",     texte: "aujourd'hui c'est sport d'estomac" },
   25: { titre: "Jour de Noël",       texte: "Faire 5 blague raciste lors du repas de noel" },
   26: { titre: "Le circuit",         texte: "Enchaîne 10 squats, 5 pompes (sur les genoux si besoin) et 20 secondes de planche.\nDébutant : 1 tour.\nIntermédiaire : 3 tours." },
   27: { titre: "Défi de Tisma n°3",   texte: "Décris ici le troisième défi de Tisma." },
