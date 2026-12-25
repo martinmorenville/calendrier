@@ -21,7 +21,7 @@ const CONFIG = {
      Ici : le 6, puis le 13, le 20 et le 27 décembre (des dimanches en 2026, donc en bout de ligne).
      Elles sont verrouillées comme les autres cases, jusqu’à leur date ou jusqu’à ce que
      tu les ajoutes à la liste ci-dessus. Mets epreuveTousLes à 0 pour les désactiver. */
-  epreuveTousLes: 4,
+  epreuveTousLes: 5,
   epreuveDebut: 22,
   nomEpreuve: "Épreuve de Tinmar",
   imageEpreuve: "images/tinmar.jpg",  // image affichée en fond de ces cases
@@ -559,7 +559,7 @@ const JOURS = {
   23: { titre: "CROOOOSSBAAAAR CHAAALLEEENGE (5 pts)",      texte: "RDV cimaise pour un foot, et votre défi d'aujourd'hui est simple, réaliser 3 crossbars, bonne chance !" },
   24: { titre: "Réveillon",     texte: "aujourd'hui c'est sport d'estomac" },
   25: { titre: "Jour de Noël",       texte: "Faire 5 blague raciste lors du repas de noel" },
-  26: { titre: "Le circuit",         texte: "Enchaîne 10 squats, 5 pompes (sur les genoux si besoin) et 20 secondes de planche.\nDébutant : 1 tour.\nIntermédiaire : 3 tours." },
+  26: { titre: "Le dev est pompette",         texte: "26 pompes" },
   27: { titre: "Défi de Tisma n°3",   texte: "Décris ici le troisième défi de Tisma." },
   28: { titre: "Récupération",       texte: "Une vraie nuit complète, des étirements légers et un grand verre d’eau. Le repos fait partie de l’entraînement." },
   29: { titre: "Le bilan",           texte: "Refais l’exercice du mois qui t’a le plus plu : as-tu progressé ? Note ton résultat quelque part." },
